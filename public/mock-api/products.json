@@ -1,0 +1,37 @@
+[
+  {
+    "id": "apis-dorsata-nektar-kelapa",
+    "name": "Apis Dorsata Nektar Kelapa",
+    "category": "Madu Hutan",
+    "size": "250 ml",
+    "price": 95000
+  },
+  {
+    "id": "apis-mellifera-nektar-kaliandra",
+    "name": "Apis Mellifera Nektar Kaliandra",
+    "category": "Madu Ternak",
+    "size": "250 ml",
+    "price": 90000
+  },
+  {
+    "id": "apis-mellifera-nektar-karet",
+    "name": "Apis Mellifera Nektar Karet",
+    "category": "Madu Ternak",
+    "size": "250 ml",
+    "price": 80000
+  },
+  {
+    "id": "apis-mellifera-nektar-akasia",
+    "name": "Apis Mellifera Nektar Akasia",
+    "category": "Madu Ternak",
+    "size": "250 ml",
+    "price": 70000
+  },
+  {
+    "id": "dorsata-kolaka",
+    "name": "Dorsata-Kolaka",
+    "category": "TBD",
+    "size": "TBD",
+    "price": null
+  }
+]

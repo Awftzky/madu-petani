@@ -1,53 +1,35 @@
 import honeyProductsImage from "../assets/images/products/madu.jpg";
 import dorsataKolakaImage from "../assets/images/products/dorsata-kolaka.jpg";
 
-export const products = [
-  {
-    id: "apis-dorsata-nektar-kelapa",
-    name: "Apis Dorsata Nektar Kelapa",
-    category: "Madu Hutan",
-    size: "250 ml",
-    price: 95000,
+const productImages = {
+  "apis-dorsata-nektar-kelapa": {
     image: honeyProductsImage,
     imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
   },
-  {
-    id: "apis-mellifera-nektar-kaliandra",
-    name: "Apis Mellifera Nektar Kaliandra",
-    category: "Madu Ternak",
-    size: "250 ml",
-    price: 90000,
+  "apis-mellifera-nektar-kaliandra": {
     image: honeyProductsImage,
     imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
   },
-  {
-    id: "apis-mellifera-nektar-karet",
-    name: "Apis Mellifera Nektar Karet",
-    category: "Madu Ternak",
-    size: "250 ml",
-    price: 80000,
+  "apis-mellifera-nektar-karet": {
     image: honeyProductsImage,
     imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
   },
-  {
-    id: "apis-mellifera-nektar-akasia",
-    name: "Apis Mellifera Nektar Akasia",
-    category: "Madu Ternak",
-    size: "250 ml",
-    price: 70000,
+  "apis-mellifera-nektar-akasia": {
     image: honeyProductsImage,
     imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
   },
-  {
-    id: "dorsata-kolaka",
-    name: "Dorsata-Kolaka",
-    category: "TBD",
-    size: "TBD",
-    price: null,
+  "dorsata-kolaka": {
     image: dorsataKolakaImage,
     imageAlt: "Materi produk madu Dorsata-Kolaka",
   },
-];
+};
+
+export function addProductImages(productList) {
+  return productList.map((product) => ({
+    ...product,
+    ...productImages[product.id],
+  }));
+}
 
 export function formatPrice(price) {
   return typeof price === "number"
