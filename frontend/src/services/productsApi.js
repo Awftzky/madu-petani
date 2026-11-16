@@ -1,76 +1,132 @@
-const API_BASE_URL = "http://localhost:3001/products";
+const STORAGE_KEY = "madu-petani-products";
 
-// 1. GET ALL
-export async function fetchProducts() {
-  const response = await fetch(API_BASE_URL);
+const initialProducts = [
+  {
+    id: "apis-dorsata-nektar-kelapa",
+    name: "Apis Dorsata Nektar Kelapa",
+    category: "Madu Hutan",
+    nectarType: "Kelapa",
+    origin: null,
+    sizeMl: 250,
+    size: "250 ml",
+    price: 95000,
+  },
+  {
+    id: "apis-mellifera-nektar-kaliandra",
+    name: "Apis Mellifera Nektar Kaliandra",
+    category: "Madu Ternak",
+    nectarType: "Kaliandra",
+    origin: null,
+    sizeMl: 250,
+    size: "250 ml",
+    price: 90000,
+  },
+  {
+    id: "apis-mellifera-nektar-karet",
+    name: "Apis Mellifera Nektar Karet",
+    category: "Madu Ternak",
+    nectarType: "Karet",
+    origin: null,
+    sizeMl: 250,
+    size: "250 ml",
+    price: 80000,
+  },
+  {
+    id: "apis-mellifera-nektar-akasia",
+    name: "Apis Mellifera Nektar Akasia",
+    category: "Madu Ternak",
+    nectarType: "Akasia",
+    origin: null,
+    sizeMl: 250,
+    size: "250 ml",
+    price: 70000,
+  },
+  {
+    id: "dorsata-kolaka",
+    name: "Dorsata-Kolaka",
+    category: "TBD",
+    nectarType: null,
+    origin: "Kolaka, Sulawesi",
+    sizeMl: null,
+    size: "TBD",
+    price: null,
+  },
+];
 
-  if (!response.ok) {
-    throw new Error("Gagal memuat produk dari server.");
+function readProducts() {
+  const savedProducts = window.localStorage.getItem(STORAGE_KEY);
+
+  if (savedProducts !== null) {
+    try {
+      const products = JSON.parse(savedProducts);
+
+      if (Array.isArray(products)) return products;
+    } catch {
+      // Replace invalid saved data with the confirmed starting catalog.
+    }
   }
 
-  const products = await response.json();
-
-  if (!Array.isArray(products)) {
-    throw new Error("Data produk tidak valid.");
-  }
-
-  return products;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initialProducts));
+  return JSON.parse(JSON.stringify(initialProducts));
 }
 
-// 2. POST
-export async function createProduct(payload) {
-  const response = await fetch(API_BASE_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    const message = Array.isArray(data.message)
-      ? data.message.join(", ")
-      : data.message || "Gagal menambahkan produk.";
-    throw new Error(message);
-  }
-
-  return data;
+function saveProducts(products) {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+  window.dispatchEvent(new Event("products-updated"));
 }
 
-// 3. PATCH:
-export async function updateProduct(id, payload) {
-  const response = await fetch(`${API_BASE_URL}/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    const message = Array.isArray(data.message)
-      ? data.message.join(", ")
-      : data.message || "Gagal memperbarui produk.";
-    throw new Error(message);
-  }
-
-  return data;
+export function getProducts() {
+  return readProducts();
 }
 
-// 4. DELETE
-export async function deleteProduct(id) {
-  const response = await fetch(`${API_BASE_URL}/${id}`, {
-    method: "DELETE",
-  });
+export function getProductById(id) {
+  return readProducts().find((product) => product.id === id) ?? null;
+}
 
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.message || "Gagal menghapus produk.");
+export function createProduct(data) {
+  const products = readProducts();
+  const baseId =
+    data.id ||
+    String(data.name || "produk")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "produk";
+  let id = baseId;
+  let suffix = 2;
+
+  while (products.some((product) => product.id === id)) {
+    id = `${baseId}-${suffix}`;
+    suffix += 1;
   }
+  const product = { ...data, id };
 
+  saveProducts([...products, product]);
+  return product;
+}
+
+export function updateProduct(id, data) {
+  const products = readProducts();
+  const index = products.findIndex((product) => product.id === id);
+
+  if (index === -1) return null;
+
+  const updatedProduct = { ...products[index], ...data, id };
+  products[index] = updatedProduct;
+  saveProducts(products);
+  return updatedProduct;
+}
+
+export function deleteProduct(id) {
+  const products = readProducts();
+  const remainingProducts = products.filter((product) => product.id !== id);
+
+  if (remainingProducts.length === products.length) return false;
+
+  saveProducts(remainingProducts);
   return true;
 }
+
+// Keep the current storefront caller working while it moves to getProducts().
+export const fetchProducts = getProducts;

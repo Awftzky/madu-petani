@@ -1,9 +1,24 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-cream: #FAF8F5;
+  --color-brand-white: #FFFFFF;
+  --color-brand-ink: #141414;
+  --color-brand-gold: #F5B800;
+  --color-brand-gold-hover: #D9A300;
+  --color-brand-forest: #1E3A2F;
+  --color-brand-forest-hover: #162C23;
+  --color-brand-amber: #C87D14;
+  --color-brand-muted: #6B7280;
+  --color-brand-border: #E5E7EB;
+  --font-display: "Barlow Condensed", "Oswald", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", Arial, sans-serif;
+}
+
 :root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #242a24;
-  background: #f7f4eb;
+  font-family: var(--font-sans);
+  color: var(--color-brand-ink);
+  background: var(--color-brand-cream);
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -33,6 +48,37 @@ textarea {
 }
 
 ::selection {
-  color: #fff;
-  background: #1f4136;
+  color: var(--color-brand-ink);
+  background: var(--color-brand-gold);
+}
+
+@keyframes value-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.value-marquee-track {
+  animation: value-marquee 34s linear infinite;
+}
+
+.value-marquee:hover .value-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .value-marquee-track {
+    animation: none;
+    width: 100%;
+  }
+
+  .value-marquee-track > div:first-child {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .value-marquee-track > div[aria-hidden="true"] {
+    display: none;
+  }
 }

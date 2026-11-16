@@ -27,7 +27,16 @@ const productImages = {
 export function addProductImages(productList) {
   return productList.map((product) => ({
     ...product,
-    ...productImages[product.id],
+    image:
+      product.image ||
+      product.imageUrl ||
+      product.imagePath ||
+      productImages[product.id]?.image ||
+      honeyProductsImage,
+    imageAlt:
+      product.imageAlt ||
+      productImages[product.id]?.imageAlt ||
+      `Produk madu ${product.name}`,
   }));
 }
 

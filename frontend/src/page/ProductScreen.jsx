@@ -1,41 +1,98 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import ProductGrid from "../components/products/ProductGrid";
 import { getProductsSortedByPrice } from "../data/products";
 
-const ProductScreen = ({ products }) => {
+const categories = ["Semua", "Madu Hutan", "Madu Ternak"];
+
+const ProductScreen = ({ products = [] }) => {
+  const [selectedCategory, setSelectedCategory] = useState(() => {
+    const requestedCategory = new URLSearchParams(window.location.search).get("category");
+    return categories.includes(requestedCategory) ? requestedCategory : "Semua";
+  });
+
   useEffect(() => {
     document.title = "Produk | MADU PETANI";
   }, []);
 
-  const sortedProducts = getProductsSortedByPrice(products);
+  const searchTerm = new URLSearchParams(window.location.search)
+    .get("search")
+    ?.trim() || "";
+  const searchQuery = searchTerm.toLocaleLowerCase("id-ID");
+  const filteredProducts = products.filter((product) => {
+    const categoryMatches =
+      selectedCategory === "Semua" || product.category === selectedCategory;
+    const searchMatches =
+      !searchQuery ||
+      [
+        product.name,
+        product.nectarType,
+        product.nectar,
+        product.category,
+        product.origin,
+      ]
+        .filter((value) => typeof value === "string")
+        .join(" ")
+        .toLocaleLowerCase("id-ID")
+        .includes(searchQuery);
+
+    return categoryMatches && searchMatches;
+  });
+  const sortedProducts = getProductsSortedByPrice(filteredProducts);
 
   return (
-    <main className="mx-auto min-h-[70vh] max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-      <section className="mb-10 rounded-[2rem] bg-[#e8e2d2] px-6 py-9 sm:px-10 sm:py-12">
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#a9542e]">
-          Katalog
+    <main className="mx-auto min-h-[70vh] max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
+      <section className="mb-8 rounded-[2rem] bg-brand-white px-6 py-9 sm:px-10 sm:py-12">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-amber">
+          Katalog MADU PETANI
         </p>
-        <h1 className="m-0 font-serif text-4xl font-bold tracking-tight text-[#17382f] sm:text-5xl">
-          Produk MADU PETANI
+        <h1 className="m-0 font-display text-4xl font-bold tracking-tight text-brand-ink sm:text-5xl">
+          Koleksi Madu Kami
         </h1>
-        <p className="mb-0 mt-4 max-w-2xl leading-7 text-[#555d53]">
-          Temukan produk madu yang tersedia dari MADU PETANI.
+        <p className="mb-0 mt-4 max-w-2xl leading-7 text-brand-muted">
+          Pilih kategori atau gunakan pencarian untuk menemukan produk madu.
         </p>
       </section>
 
-      <section aria-labelledby="product-list-heading">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <h2
-            id="product-list-heading"
-            className="m-0 font-serif text-2xl font-bold text-[#17382f] sm:text-3xl"
+      <section aria-label="Filter produk">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div
+            className="flex max-w-full gap-2 overflow-x-auto pb-1"
+            role="group"
+            aria-label="Filter kategori produk"
           >
-            Daftar Produk
-          </h2>
-          <p className="m-0 text-sm text-[#686d63]">
-            Informasi yang belum dikonfirmasi ditandai TBD.
+            {categories.map((category) => {
+              const isSelected = selectedCategory === category;
+
+              return (
+                <button
+                  key={category}
+                  className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold ${
+                    isSelected
+                      ? "bg-brand-forest text-brand-white"
+                      : "border border-brand-border bg-brand-white text-brand-ink hover:bg-brand-cream"
+                  }`}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedCategory(category)}
+                >
+                  {category}
+                </button>
+              );
+            })}
+          </div>
+          <p className="m-0 text-sm text-brand-muted" aria-live="polite">
+            {searchTerm && <>Pencarian: “{searchTerm}” · </>}
+            {sortedProducts.length} produk
           </p>
         </div>
-        <ProductGrid products={sortedProducts} />
+
+        {sortedProducts.length > 0 ? (
+          <ProductGrid products={sortedProducts} />
+        ) : (
+          <p className="rounded-2xl bg-brand-white p-6 text-brand-muted">
+            Produk tidak ditemukan. Coba kategori atau kata pencarian lain.
+          </p>
+        )}
       </section>
     </main>
   );

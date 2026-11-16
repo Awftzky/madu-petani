@@ -1,145 +1,267 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import ProductGrid from "../components/products/ProductGrid";
-import honeyProductsImage from "../assets/images/products/madu.jpg";
+import { getCompanyProfile } from "../services/companyApi";
 
-const HomeScreen = ({ products }) => {
+const HomeScreen = ({ products = [] }) => {
+  const [company, setCompany] = useState(() => getCompanyProfile());
+
+  useEffect(() => {
+    const refreshCompany = () => setCompany(getCompanyProfile());
+    const refreshFromStorage = (event) => {
+      if (event.key === "madu-petani-company-profile" || event.key === null) {
+        refreshCompany();
+      }
+    };
+
+    window.addEventListener("company-profile-updated", refreshCompany);
+    window.addEventListener("storage", refreshFromStorage);
+    return () => {
+      window.removeEventListener("company-profile-updated", refreshCompany);
+      window.removeEventListener("storage", refreshFromStorage);
+    };
+  }, []);
+
   useEffect(() => {
     document.title = "Beranda | MADU PETANI";
   }, []);
 
+  const selectedFeatured = products.filter((product) => product.isFeatured);
+  const featuredProducts = (
+    selectedFeatured.length ? selectedFeatured : products
+  ).slice(0, 4);
+  const trustPillars = Array.isArray(company.trustPillars)
+    ? company.trustPillars
+    : [];
+  const testimonials = Array.isArray(company.testimonials)
+    ? company.testimonials.slice(0, 4)
+    : [];
+  const learningProducts = products.slice(0, 3);
+
   return (
     <main>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:py-20">
-        <div>
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[#a9542e]">
-            Madu dari Sulawesi
-          </p>
-          <h1 className="m-0 max-w-2xl font-serif text-5xl font-bold leading-[1.04] tracking-tight text-[#17382f] sm:text-6xl lg:text-7xl">
-            Kenali pilihan madu <span className="text-[#a9542e]">MADU PETANI</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-8 text-[#555d53] sm:text-lg">
-            MADU PETANI adalah UMKM Indonesia yang mempromosikan dan menjual
-            produk madu yang bersumber atau dipasok dari Sulawesi.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+      <section className="overflow-hidden bg-brand-forest text-brand-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:py-20">
+          <div>
+            <p className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
+              Madu dari Sulawesi · MADU PETANI
+            </p>
+            <h1 className="m-0 max-w-2xl font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+              {company.heroTitle || company.brandName || "MADU PETANI"}
+            </h1>
+            <p className="mb-0 mt-6 max-w-xl text-base leading-8 text-brand-white/75 sm:text-lg">
+              {company.heroSubtitle || "TBD"}
+            </p>
+
+            <ul
+              className="mt-7 flex list-none flex-wrap gap-2 p-0"
+              aria-label="Keunggulan madu"
+            >
+              {["100% Murni", "Dari Sulawesi", "Petani Lokal"].map((badge) => (
+                <li
+                  key={badge}
+                  className="rounded-full border border-brand-white/20 bg-brand-white/5 px-4 py-2 text-sm font-semibold text-brand-white"
+                >
+                  {badge}
+                </li>
+              ))}
+            </ul>
+
             <a
-              className="inline-flex rounded-full bg-[#a94725] px-6 py-3 font-bold text-white no-underline transition hover:bg-[#87391e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a94725]"
+              className="mt-8 inline-flex rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink no-underline transition hover:bg-brand-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
               href="/products"
             >
-              Lihat semua produk
-            </a>
-            <a
-              className="inline-flex rounded-full border border-[#1f4136]/40 px-6 py-3 font-bold text-[#1f4136] no-underline transition hover:bg-[#1f4136]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4136]"
-              href="/order"
-            >
-              Pesan / Kontak
+              Lihat koleksi madu{" "}
+              <span className="ml-2" aria-hidden="true">
+                ↗
+              </span>
             </a>
           </div>
-          <div className="mt-10 flex flex-wrap gap-3" aria-label="Kategori produk">
-            <span className="rounded-full bg-[#e8e2d2] px-4 py-2 text-sm font-semibold text-[#1f4136]">
-              Madu Hutan
-            </span>
-            <span className="rounded-full bg-[#e8e2d2] px-4 py-2 text-sm font-semibold text-[#1f4136]">
-              Madu Ternak
-            </span>
-          </div>
-        </div>
 
-        <div className="relative mx-auto w-full max-w-xl">
-          <div className="absolute -inset-3 -rotate-2 rounded-[2rem] bg-[#d8bd83]/45" />
-          <img
-            className="relative aspect-[4/3] w-full rounded-[1.6rem] object-cover shadow-[0_24px_60px_rgba(23,56,47,0.16)]"
-            src={honeyProductsImage}
-            alt="Materi produk MADU PETANI yang menampilkan beberapa varian madu"
-          />
-          <p className="absolute -bottom-5 left-5 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#1f4136] shadow-lg sm:left-8">
-            Produk MADU PETANI
-          </p>
+          <figure className="relative m-0">
+            <div className="absolute -inset-3 rotate-2 rounded-[2rem] bg-brand-gold/25" />
+            <img
+              className="relative aspect-[4/3] w-full rounded-[1.6rem] bg-brand-cream object-cover shadow-2xl"
+              src={company.heroImageUrl || company.aboutImageUrl}
+              alt={company.heroImageAlt || "Produk madu MADU PETANI"}
+            />
+            <figcaption className="absolute bottom-4 left-5 rounded-xl bg-brand-white px-5 py-3 text-sm font-semibold text-brand-ink shadow-lg sm:left-8">
+              {company.brandName || "MADU PETANI"} · Sulawesi
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      <section className="bg-[#17382f] text-[#f7f4eb]">
-        <div className="mx-auto grid max-w-6xl gap-6 px-5 py-10 sm:grid-cols-2 sm:px-8 sm:py-12">
+      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#f2c56d]">
-              Tentang merek
-            </p>
-            <h2 className="m-0 font-serif text-3xl font-bold">Tentang MADU PETANI</h2>
-          </div>
-          <p className="m-0 max-w-xl self-end leading-7 text-[#d7dfd5]">
-            Informasi mengenai cerita merek, nilai utama, dan profil lengkap MADU
-            PETANI: TBD.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#a9542e]">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-amber">
               Pilihan produk
             </p>
-            <h2 className="m-0 font-serif text-3xl font-bold text-[#17382f] sm:text-4xl">
-              Produk MADU PETANI
+            <h2 className="m-0 font-display text-3xl font-bold text-brand-ink sm:text-4xl">
+              Pilihan Madu Kami
             </h2>
           </div>
           <a
-            className="font-semibold text-[#1f4136] underline decoration-[#d18a35] underline-offset-4 hover:text-[#a9542e]"
+            className="font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4 hover:text-brand-amber"
             href="/products"
           >
-            Lihat katalog <span aria-hidden="true">↗</span>
+            Lihat semua produk <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <ProductGrid products={products.slice(0, 2)} columns="two" />
+        {featuredProducts.length > 0 ? (
+          <ProductGrid products={featuredProducts} />
+        ) : (
+          <p className="rounded-2xl bg-brand-white p-6 text-brand-muted">
+            Produk akan ditampilkan setelah tersedia.
+          </p>
+        )}
       </section>
 
-      <section className="border-y border-[#1f4136]/10 bg-[#eee9dc]">
-        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#a9542e]">
-            Bacaan singkat
+      <section className="bg-brand-forest text-brand-white">
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
+            Dari petani Sulawesi
           </p>
-          <h2 className="mb-7 mt-0 font-serif text-3xl font-bold text-[#17382f] sm:text-4xl">
-            Artikel &amp; Informasi Terbaru
+          <h2 className="mb-8 mt-0 max-w-2xl font-display text-3xl font-bold sm:text-4xl">
+            Kenapa Memilih Madu Petani?
           </h2>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <article className="rounded-2xl bg-[#fdfcf8] p-6 sm:p-8">
-              <h3 className="m-0 font-serif text-xl font-bold text-[#1f4136]">
-                Mengenal Kategori Produk Madu
-              </h3>
-              <p className="mb-0 mt-3 leading-7 text-[#555d53]">
-                Informasi lebih lanjut mengenai kategori Madu Hutan dan Madu
-                Ternak: TBD.
-              </p>
-            </article>
-            <article className="rounded-2xl bg-[#fdfcf8] p-6 sm:p-8">
-              <h3 className="m-0 font-serif text-xl font-bold text-[#1f4136]">
-                Informasi Terbaru MADU PETANI
-              </h3>
-              <p className="mb-0 mt-3 leading-7 text-[#555d53]">
-                Artikel dan kabar terbaru dari MADU PETANI: TBD.
-              </p>
-            </article>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {trustPillars.map((pillar, index) => (
+              <article
+                key={pillar.title}
+                className="rounded-2xl border border-brand-white/15 bg-brand-white/5 p-5 sm:p-6"
+              >
+                <span
+                  className="mb-5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-gold font-bold text-brand-ink"
+                  aria-hidden="true"
+                >
+                  0{index + 1}
+                </span>
+                <h3 className="m-0 font-display text-xl font-bold">
+                  {pillar.title}
+                </h3>
+                <p className="mb-0 mt-3 text-sm leading-6 text-brand-white/70">
+                  {pillar.description || "Informasi selengkapnya: TBD."}
+                </p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto my-14 flex max-w-6xl flex-col gap-5 bg-[#a94725] px-6 py-8 text-white sm:my-20 sm:flex-row sm:items-center sm:justify-between sm:rounded-3xl sm:px-10 sm:py-10">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#f8db9c]">
-            Informasi pemesanan
+      <section className="bg-brand-cream">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16">
+          <figure className="m-0 overflow-hidden rounded-[2rem] bg-brand-white p-3 shadow-sm">
+            <img
+              className="aspect-[4/3] w-full rounded-[1.5rem] object-cover"
+              src={company.aboutImageUrl || company.heroImageUrl}
+              alt={
+                company.aboutImageAlt ||
+                "Madu dan produk MADU PETANI dari Sulawesi"
+              }
+            />
+          </figure>
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-amber">
+              Asal dan cerita
+            </p>
+            <h2 className="m-0 font-display text-3xl font-bold text-brand-ink sm:text-4xl">
+              {company.aboutTitle || "Cerita MADU PETANI"}
+            </h2>
+            <p className="mb-0 mt-5 max-w-xl whitespace-pre-line leading-8 text-brand-muted">
+              {company.brandStory || "TBD"}
+            </p>
+            <a
+              className="mt-6 inline-flex font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4 hover:text-brand-amber"
+              href="/products"
+            >
+              Jelajahi produk{" "}
+              <span className="ml-2" aria-hidden="true">
+                ↗
+              </span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div className="mb-8 max-w-2xl">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-amber">
+            Kenali sebelum menikmati
           </p>
-          <h2 className="m-0 font-serif text-3xl font-bold">Pesan atau hubungi kami</h2>
-          <p className="mb-0 mt-3 max-w-2xl leading-7 text-[#fff0e6]">
-            Gunakan halaman Pesan / Kontak untuk mengirimkan pertanyaan atau
-            permintaan pesanan.
+          <h2 className="m-0 font-display text-3xl font-bold text-brand-ink sm:text-4xl">
+            Manfaat dan Cara Menikmati Madu
+          </h2>
+          <p className="mb-0 mt-4 leading-7 text-brand-muted">
+            Baca informasi manfaat dan cara konsumsi berdasarkan keterangan tiap
+            produk.
           </p>
         </div>
-        <a
-          className="inline-flex w-fit shrink-0 rounded-full bg-[#f7f4eb] px-5 py-3 font-bold text-[#87391e] no-underline transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          href="/order"
-        >
-          Buka halaman kontak
-        </a>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {learningProducts.map((product) => (
+            <article
+              key={product.id}
+              className="flex h-full flex-col rounded-2xl border border-brand-border bg-brand-white p-6"
+            >
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-amber">
+                {product.nectarType
+                  ? `Nektar ${product.nectarType}`
+                  : "Informasi produk"}
+              </p>
+              <h3 className="m-0 font-display text-xl font-bold text-brand-ink">
+                {product.name}
+              </h3>
+              <p className="mb-5 mt-3 flex-1 leading-7 text-brand-muted">
+                {product.benefitsAndUsage ||
+                  product.shortDescription ||
+                  "Informasi manfaat dan cara konsumsi: TBD."}
+              </p>
+              <a
+                className="w-fit font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4 hover:text-brand-amber"
+                href={`/products/${encodeURIComponent(product.id)}`}
+              >
+                Pelajari produk
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-y border-brand-border bg-brand-white">
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-amber">
+            Cerita pelanggan
+          </p>
+          <h2 className="mb-8 mt-0 font-display text-3xl font-bold text-brand-ink sm:text-4xl">
+            Kata Mereka
+          </h2>
+          {testimonials.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {testimonials.map((testimonial, index) => (
+                <article
+                  key={`${testimonial.customerName}-${index}`}
+                  className="flex h-full flex-col rounded-2xl border border-brand-border bg-brand-cream p-6"
+                >
+                  <p className="m-0 flex-1 leading-7 text-brand-ink">
+                    “{testimonial.quote}”
+                  </p>
+                  <p className="mb-0 mt-5 text-sm font-bold text-brand-forest">
+                    {testimonial.customerName}
+                  </p>
+                  {testimonial.variantBought && (
+                    <p className="mb-0 mt-1 text-xs text-brand-muted">
+                      {testimonial.variantBought}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 rounded-2xl bg-brand-cream p-6 text-brand-muted">
+              Testimoni pelanggan akan ditampilkan setelah tersedia.
+            </p>
+          )}
+        </div>
       </section>
     </main>
   );

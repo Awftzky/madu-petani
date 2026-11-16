@@ -1,32 +1,45 @@
 import logo from "../../assets/images/profile/logo.jpg";
+import AnnouncementBar from "./AnnouncementBar";
+import NavbarSearch from "./NavbarSearch";
 
 const links = [
-  { id: "home", label: "Beranda", href: "/" },
-  { id: "products", label: "Produk", href: "/products" },
-  { id: "product-detail", label: "Detail Produk", href: "/product-detail" },
-  { id: "order", label: "Pesan / Kontak", href: "/order" },
+  { id: "home", label: "Home", href: "/" },
+  { id: "products", label: "Products", href: "/products" },
+  { id: "about", label: "About Us", href: "/about" },
+  { id: "order", label: "Order / Contact", href: "/order" },
 ];
 
-const Navbar = ({ currentPage }) => {
+const Navbar = ({ currentPage, products }) => {
+  const adminHref =
+    window.sessionStorage.getItem("madu-petani-admin-auth") === "true"
+      ? "/admin"
+      : "/admin/login";
+
   return (
-    <header className="border-b border-[#1f4136]/15 bg-[#f7f4eb]">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-4 sm:flex-row sm:px-8">
-        <a className="flex items-center gap-3 text-[#1f4136] no-underline" href="/">
+  <header>
+    <AnnouncementBar />
+    <div className="border-b border-brand-border bg-brand-white">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-4 sm:px-8 lg:flex-row lg:items-center lg:gap-8">
+        <a
+          className="flex shrink-0 items-center gap-3 text-brand-ink no-underline"
+          href="/"
+          aria-label="MADU PETANI home"
+        >
           <img className="h-11 w-11 rounded-full object-cover" src={logo} alt="" />
           <span className="text-lg font-extrabold tracking-[0.12em]">
             MADU PETANI
           </span>
         </a>
 
-        <nav aria-label="Navigasi utama">
+        <nav aria-label="Main navigation" className="lg:ml-auto">
           <ul className="m-0 flex list-none flex-wrap justify-center gap-1 p-0 sm:gap-2">
             {links.map((link) => (
               <li key={link.id}>
                 <a
                   className={`inline-flex rounded-full px-3 py-2 text-sm font-semibold no-underline transition sm:px-4 ${
                     currentPage === link.id
-                      ? "bg-[#1f4136] text-white"
-                      : "text-[#41483f] hover:bg-[#1f4136]/10 hover:text-[#1f4136]"
+                      ? "bg-brand-forest text-brand-white"
+                      : "text-brand-ink hover:bg-brand-cream"
                   }`}
                   href={link.href}
                   aria-current={currentPage === link.id ? "page" : undefined}
@@ -37,8 +50,24 @@ const Navbar = ({ currentPage }) => {
             ))}
           </ul>
         </nav>
+
+        <div className="flex w-full items-center gap-2 sm:max-w-sm lg:ml-auto lg:w-80 lg:shrink-0">
+          <NavbarSearch products={products} />
+          <a
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-white text-brand-forest transition hover:border-brand-forest-hover hover:bg-brand-forest-hover hover:text-brand-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+            href={adminHref}
+            aria-label="Masuk Admin"
+            title="Masuk Admin"
+          >
+            <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.7" />
+              <path d="M5.5 20c.7-3.2 3.1-5 6.5-5s5.8 1.8 6.5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            </svg>
+          </a>
+        </div>
       </div>
-    </header>
+    </div>
+  </header>
   );
 };
 
