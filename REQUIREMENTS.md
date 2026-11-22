@@ -1,137 +1,92 @@
 # Project Overview
 
-MADU PETANI is an Indonesian UMKM that promotes and sells honey products sourced or supplied from Sulawesi. This project will provide a simple product branding website and will be developed progressively throughout a Web Development college class.
+**MADU PETANI** is an Indonesian UMKM that promotes and sells authentic honey products sourced from Sulawesi. This project delivers a modern, editorial product branding and catalog storefront paired with a **No-Code Admin Content Management Panel**, empowering non-technical business owners (0 coding knowledge) to independently manage product listings, upload product photography, and update company information.
 
 # Project Goals
 
-- Build a clear online presence for the MADU PETANI brand.
-- Introduce the business and communicate relevant product information.
-- Present a simple product catalog and individual product details.
-- Provide simple articles and updates related to honey, products, and the MADU PETANI brand.
-- Give visitors clear ways to contact the business or begin an order.
-- Keep the project understandable, maintainable, and suitable for future course phases.
+- Establish a trustworthy, modern online brand presence for MADU PETANI inspired by clean D2C honey e-commerce standards.
+- Provide seamless product discovery through an integrated **Navbar Product Search** and intuitive category/nectar filtering.
+- Empower non-technical business owners (0 coding knowledge) to manage product catalogs, upload images, and edit business profiles via a secure **Admin Dashboard**.
+- Provide frictionless customer ordering paths via pre-filled WhatsApp CTAs and an accessible Order/Contact inquiry form.
 
 # Target Users
 
-- People interested in learning about MADU PETANI.
-- Potential customers looking for honey product information.
-- Potential customers who want to contact the business or place an order.
+1. **Customers / Visitors:** People exploring MADU PETANI, searching for specific honey variants, inspecting product provenance/details, and initiating orders.
+2. **Business Owner (Admin):** Non-technical UMKM owner (0 coding knowledge) who requires an intuitive visual interface in Bahasa Indonesia to sign in, upload honey photos, edit product details/prices, and update company contact information.
 
 # Scope
 
 ## In Scope
 
-- Brand introduction.
-- Product catalog.
-- Product information and product detail.
-- Product images with descriptive alternative text.
-- Product prices when confirmed and available.
-- Simple article and information previews.
-- Confirmed business and contact information.
-- A simple order/contact form.
-- A WhatsApp ordering call to action.
-- A link to the MADU PETANI Instagram account.
-- Semantic and accessible HTML structure.
+- **Public Storefront:**
+  - Top announcement strip, brand introduction, 4-pillar purity guarantees, provenance storytelling, and customer testimonials (dynamically editable by Admin).
+  - Product catalog with category filtering (`All`, `Madu Hutan`, `Madu Ternak`).
+  - **Navbar Live Search Bar** on the storefront for instant product lookup.
+  - Public About Us page (`/about`) with dynamic brand overview, Sulawesi provenance and farmer partnership story, vision, values, quality pillars, and business details.
+  - **Product Detail Page (`/products/:slug`)** accessed via product cards or search results (**excluded from the top-level navbar**).
+  - Accessible Order/Contact form, 1-click pre-filled WhatsApp ordering CTA, and official Instagram integration (`@madupetani_`).
+- **Admin No-Code CMS:**
+  - Protected Admin Sign-In (`/admin/login`).
+  - Visual Product Manager (Create, Read, Update, Delete products + direct image file upload with live preview).
+  - Visual Company & Storefront Settings Editor (update WhatsApp number, message template, announcement text, brand story, and operating hours without code).
+  - Company profile fields for the About Us page, including overview, story, vision, values, contact details, and operating hours.
 
 ## Out of Scope
 
-- Authentication and user accounts.
-- Shopping cart and checkout.
-- Payment gateway.
-- Admin dashboard.
-- Inventory management.
-- Backend, database, or API.
-- Complex JavaScript functionality.
+- Public customer account registration and login.
+- Multi-item shopping cart drawer and automated payment gateway integration.
+- Recurring subscription billing, multi-currency conversion, and loyalty point widgets.
 
-# Pages
+# Pages & Navigation Architecture
 
-1. **Home** — Introduces the MADU PETANI brand, featured products, article/information previews, and provides navigation to products and ordering/contact options.
-2. **Products** — Displays the available honey products as a simple catalog.
-3. **Product Detail** — Presents the confirmed information for a selected honey product.
-4. **Order / Contact** — Provides a simple contact/order form, WhatsApp call to action, Instagram link, and confirmed business contact details.
+## Public Pages
+1. **Home (`/`)** — Top announcement bar, editorial hero, featured products, 4-pillar trust grid, Sulawesi provenance story, customer reviews, and ordering entry points.
+2. **Products (`/products`)** — Full honey catalog with visual category filter bar and search query support.
+3. **Product Detail (`/products/:slug`)** — Dedicated view for a selected honey variant with gallery, volume selector pills, collapsible detail accordions, and direct WhatsApp CTA (**excluded from top-level Navbar**).
+4. **Order / Contact (`/order`)** — Accessible order/inquiry form, WhatsApp CTA, Instagram link, and confirmed business contact details.
+5. **About Us (`/about`)** — Dynamic company overview, Sulawesi provenance story, farmer partnership, vision, values, quality pillars, and business contact details.
 
-# Confirmed Products
+## Admin Pages (Protected)
+6. **Admin Sign In (`/admin/login`)** — Clean, simple authentication form for the business owner.
+7. **Admin Dashboard (`/admin`)** — No-code control panel with tabs for **Kelola Produk** (CRUD honey items & upload photos) and **Profil Perusahaan** (edit brand copy, About Us story, vision, values, WhatsApp destination, and store details).
 
-1. **Apis Dorsata Nektar Kelapa**
-   - Category: Madu Hutan
-   - Size: 250 ml
-   - Price: Rp95.000
+## Global Navbar Structure (Public)
+- **Left:** Brand Logo (`MADU PETANI`)
+- **Center:** Navigation Links (`Home`, `Products`, `About Us`, `Order / Contact`) — *Note: `Product Detail` is strictly omitted from the top navbar.*
+- **Right:** Integrated **Product Search Input** (`NavbarSearch`) + Profile icon linking to `/admin/login` (or `/admin` when an admin session is active).
 
-2. **Apis Mellifera Nektar Kaliandra**
-   - Category: Madu Ternak
-   - Size: 250 ml
-   - Price: Rp90.000
+## Visual Design Tokens
+- Main canvases: Warm Cream `#FAF8F5` and Pure White `#FFFFFF`.
+- Dark surfaces: Forest Green `#1E3A2F` (`bg-brand-forest`), with `#162C23` hover states.
+- Ink `#141414` is reserved for text on light backgrounds; Honey Gold `#F5B800` is the primary accent.
 
-3. **Apis Mellifera Nektar Karet**
-   - Category: Madu Ternak
-   - Size: 250 ml
-   - Price: Rp80.000
+# Initial Seed Products
 
-4. **Apis Mellifera Nektar Akasia**
-   - Category: Madu Ternak
-   - Size: 250 ml
-   - Price: Rp70.000
-
-5. **Dorsata-Kolaka**
-   - Category: TBD
-   - Size: TBD
-   - Price: TBD
-   - Image: assets/images/products/dorsata-kolaka.jpg
+1. **Apis Dorsata Nektar Kelapa** — Category: `Madu Hutan` | Nectar: `Kelapa` | Size: `250 ml` | Price: `Rp95.000`
+2. **Apis Mellifera Nektar Kaliandra** — Category: `Madu Ternak` | Nectar: `Kaliandra` | Size: `250 ml` | Price: `Rp90.000`
+3. **Apis Mellifera Nektar Karet** — Category: `Madu Ternak` | Nectar: `Karet` | Size: `250 ml` | Price: `Rp80.000`
+4. **Apis Mellifera Nektar Akasia** — Category: `Madu Ternak` | Nectar: `Akasia` | Size: `250 ml` | Price: `Rp70.000`
+5. **Dorsata-Kolaka** — Category: `TBD` | Origin: `Kolaka, Sulawesi` | Size: `TBD` | Price: `TBD` | Image: `assets/images/products/dorsata-kolaka.jpg`
 
 # Functional Requirements
 
-- **FR-01:** The website must provide navigation between all pages.
-- **FR-02:** The Home page must introduce MADU PETANI without using unconfirmed business claims.
-- **FR-03:** The Home page must include simple article or information previews related to honey, products, or the MADU PETANI brand.
-- **FR-04:** The Products page must present available products with a name, image, and other confirmed information.
-- **FR-05:** At least one product must provide a way to reach the Product Detail page.
-- **FR-06:** The Product Detail page must present the selected product's confirmed description, image, price when available, and ordering call to action.
-- **FR-07:** The Order / Contact page must contain a simple form for order or contact enquiries.
-- **FR-08:** Every form control must have an associated label using matching `for` and `id` attributes where applicable.
-- **FR-09:** The website must provide a WhatsApp ordering call to action once the correct destination is confirmed.
-- **FR-10:** The website must link to the official MADU PETANI Instagram account at <https://www.instagram.com/madupetani_>.
-- **FR-11:** Product and business information that has not been confirmed must be marked as TBD rather than invented.
+## Public Storefront
+- **FR-01:** The top-level Navbar must display `Home`, `Products`, `About Us`, and `Order / Contact` links alongside an integrated **Search Product** input and a right-side Profile icon linking to `/admin/login` (or `/admin` for an active admin session), and must **not** include `Product Detail` as a top-level link.
+- **FR-02:** Typing at least 2 characters into the Navbar Search input must display an instant dropdown preview matching product name, nectar type, category, or origin, and pressing `Enter` must filter `/products?search=<query>`.
+- **FR-03:** Clicking any product card or search dropdown row must navigate to `/products/:slug` (or `/products/:id`).
+- **FR-04:** The `Product Detail` page must display product photography, name, category badge, origin, size/price options (or `TBD` if unconfirmed), collapsible details, and a pre-filled WhatsApp ordering CTA.
+- **FR-05:** The `Order / Contact` page must provide an accessible form (`label` paired with matching `for` and `id` attributes), the official Instagram link (`https://www.instagram.com/madupetani_`), and dynamic business contact details.
+- **FR-11:** The public About Us page (`/about`) must display company profile information dynamically, including brand overview, provenance story, vision, values, trust pillars, address, and operating hours.
+
+## Admin No-Code CMS
+- **FR-06:** Unauthenticated access to `/admin` must redirect to `/admin/login`. Valid credentials must grant access to the Admin Dashboard.
+- **FR-07:** Authenticated admins must be able to add, edit, and delete honey products via visual forms without writing code.
+- **FR-08:** Admins must be able to upload product and brand photos directly from their device via drag-and-drop or file picker with instant visual preview.
+- **FR-09:** Authenticated admins must be able to update company profile data (announcement text, hero copy, About Us overview and title, brand story, vision, values, quality pillars, WhatsApp number, message template, address, and operating hours) and see changes reflected immediately on the public storefront.
+- **FR-10:** All admin UI controls must use plain, non-technical Bahasa Indonesia labels with confirmation prompts before deleting any record.
 
 # Non-Functional Requirements
 
-- **NFR-01:** Pages must use appropriate semantic HTML5 elements, including `header`, `nav`, `main`, `article` where relevant, and `footer`.
-- **NFR-02:** Images must have descriptive `alt` attributes appropriate to their purpose.
-- **NFR-03:** Page structure and link text must be clear and understandable without visual styling.
-- **NFR-04:** Naming and file organization must remain simple and consistent.
-- **NFR-05:** The project must avoid unnecessary abstraction and follow YAGNI, KISS, and Good Enough Software principles.
-- **NFR-06:** The implementation must remain maintainable for later course phases.
-
-# Current Technical Constraints
-
-- Use semantic HTML and Tailwind CSS for page styling.
-- Provide at least three HTML pages; the current implementation includes four.
-- Keep one external stylesheet, `style.css`, shared by all pages for base styles.
-- Use Tailwind utility classes for consistent styling and responsive layouts.
-- Load Tailwind through its Play CDN; a network connection is required, and this setup is for development.
-- Do not add custom application JavaScript, React, Bootstrap, a backend, database, API, package manager, or local build tools.
-- Use basic HTML elements and semantic HTML5 where relevant.
-- Apply basic accessibility practices, especially descriptive image alternatives and correct form label associations.
-
-# Acceptance Criteria
-
-- At least three separate, valid HTML pages exist; the planned implementation targets Home, Products, Product Detail, and Order / Contact.
-- Every page has a clear document title and uses semantic `header`, `nav`, `main`, and `footer` structure.
-- `article` is used where the content is independently meaningful, such as a product entry or article preview.
-- Navigation links allow visitors to move between the implemented pages.
-- The website includes a brand introduction, product catalog, product detail, article/information previews, and contact/ordering entry point.
-- All meaningful images have descriptive `alt` text; decorative images use an empty `alt` attribute.
-- Every applicable form label is correctly associated with its control through matching `for` and `id` values.
-- The Instagram link uses the provided official account URL.
-- The WhatsApp call to action uses a confirmed destination or is clearly marked TBD.
-- All pages link to the shared stylesheet and use Tailwind classes for consistent styling with narrow-screen responsive behavior.
-- Tailwind is the selected framework; no custom application JavaScript, backend, database, API, package manager, local build tool, or unrelated feature is introduced.
-- Unknown business information is marked TBD and is not fabricated.
-
-# TBD / Open Questions
-
-- Confirmed brand story, value proposition, and approved marketing copy.
-- Approved product images and image descriptions.
-- WhatsApp number and preferred prefilled ordering message.
-- Business contact details and operating hours, if they should be published.
-- Exact fields required in the order/contact form.
-- Whether form submission should remain demonstrative during the current Tailwind CSS phase.
+- **NFR-01 (No-Code Usability):** The Admin Panel must never expose raw JSON, file paths, or developer terminology to the business owner.
+- **NFR-02 (Responsive & Accessible):** Both storefront and admin views must adapt cleanly across mobile and desktop viewports using semantic HTML5 elements (`header`, `nav`, `main`, `article`, `footer`) and descriptive `alt` text.
+- **NFR-03 (Maintainability):** Follow KISS and YAGNI principles within a clean monorepo structure (`frontend/` + `backend/`).

@@ -1,29 +1,85 @@
 # madu-petani
 
-`madu-petani` is a product branding website for MADU PETANI, an Indonesian UMKM that promotes and sells honey sourced or supplied from Sulawesi.
+**MADU PETANI** is a full-stack web application for an Indonesian UMKM promoting and selling authentic Sulawesi honey. It combines a clean, editorial customer storefront—benchmarked against modern D2C honey brands like Hilltop Honey—with a **No-Code Admin CMS Panel** designed for business owners with zero coding knowledge to independently manage product photography, catalog variants, and company information.
 
-## Project Goals
+## Key Features
 
-- Establish MADU PETANI's online brand presence.
-- Present clear product and business information.
-- Provide a simple path for customers to contact the business or begin an order.
-- Remain easy to understand and extend throughout a Web Development course.
+### Public Customer Storefront
+- **Editorial Brand Experience:** Showcases MADU PETANI's story, Sulawesi honey provenance, 4-pillar purity guarantees, and educational previews. The public About Us page (`/about`) displays brand overview, story, vision, values, trust pillars, and business details from the company profile.
+- **Navbar Live Instant Search:** Integrated search input in the main navigation bar with debounced live dropdown previews (searching by honey name, nectar type, category, and Sulawesi origin).
+- **Streamlined Navigation:** Top-level navbar includes `Home`, `Products`, `About Us`, and `Order / Contact`, plus live search and a right-side profile shortcut to `/admin/login` (or `/admin` for an active session). `Product Detail` (`/products/:slug`) remains excluded from the top navbar and is reached through product cards or search results.
+- **1-Click Pre-Filled WhatsApp Ordering:** Dynamic volume selectors (`250ml`, `500ml`, `1000ml`) on Product Detail pages that pre-populate WhatsApp order messages alongside an accessible Order/Contact inquiry form.
 
-## Current Development Phase
+### Admin No-Code CMS (`/admin`)
+- **Protected Admin Sign-In (`/admin/login`):** Simple authentication portal for the UMKM owner.
+- **Visual Product Manager:** Create, edit, and delete honey variants using plain Bahasa Indonesia labels, dynamic size/price repeaters, and direct drag-and-drop image uploads with live preview (zero code or manual file paths required).
+- **Company & Storefront Content Manager:** Update brand overview and story, vision, values, four quality pillars, top announcement bar text, WhatsApp ordering number, and store contact details directly from the dashboard.
 
-The project is currently in the Tailwind CSS phase. The existing HTML pages use Tailwind utility classes for a consistent, responsive presentation.
+### Visual Design
+- Warm cream (`#FAF8F5`) and white (`#FFFFFF`) are the main canvases. Forest green (`#1E3A2F`, `bg-brand-forest`) is the primary dark surface color with `#162C23` hover states. Ink (`#141414`) is reserved for text on light backgrounds, with honey gold (`#F5B800`) for accents.
 
-## Planned Pages
+### Two-Tier Bottom Bar & Footer
+- A Forest Green trust marquee above the footer repeats MADU PETANI's purity, sustainable harvest, local farmer, and honey category guarantees.
+- The Honey Gold footer uses four responsive columns for brand navigation, honey collections, company contact details, and WhatsApp/Instagram contact. Address, hours, and WhatsApp are read dynamically from `companyApi.ts` and update with the Admin Panel profile.
+- A thin top border separates the sub-footer, with the 2026 brand line on the left and Admin Sign-In on the right. The footer has no newsletter form or payment logos.
 
-- Home
-- Products
-- Product Detail
-- Order / Contact
+## Monorepo Structure
 
-## Technology Status
+```text
+madu-petani/
+├── frontend/                   # React + TypeScript + Vite + Tailwind CSS + React Router
+│   ├── public/
+│   ├── src/
+│   │   ├── components/         # Layout (Navbar, NavbarSearch, Footer), Products, Admin UI
+│   │   ├── page/               # Public Screens & Protected Admin Screens
+│   │   ├── services/           # Typed client-side data services (products, company)
+│   │   ├── types/              # Shared domain types
+│   │   └── App.tsx
+│   └── package.json
+├── backend/                    # NestJS REST API (TypeScript)
+│   ├── src/
+│   │   ├── auth/               # Admin login & session/token guard
+│   │   ├── company/            # Dynamic company profile & storefront settings
+│   │   ├── products/           # Product CRUD, search filtering, & multipart image upload
+│   │   └── main.ts
+│   ├── uploads/                # Uploaded product & brand photography served statically
+│   └── package.json
+├── docs/                       # Architecture blueprints, UI benchmarks, & phase screenshots
+│   ├── architecture.md         # Full-stack API contracts, file upload flow, & component map
+│   └── hilltop-ui-analysis.md  # UI/UX benchmark & design token blueprint
+├── REQUIREMENTS.md             # Functional & non-functional system specifications
+└── README.md
+```
 
-The project uses semantic HTML, Tailwind CSS through the official Play CDN, and one external stylesheet, `style.css`, for shared base styles. Tailwind utility classes style the navigation, page layouts, product cards, buttons, and form controls, including responsive layouts for narrow screens. The Play CDN requires an internet connection and is intended for development. No custom application JavaScript, React, Bootstrap, backend services, databases, APIs, package manager, or local build tools are in use.
+## Tech Stack
 
-## Development Note
+- **Frontend:** React with TypeScript (`.tsx` UI and `.ts` data/services), Vite, React Router, Tailwind CSS (`Plus Jakarta Sans` & `Barlow Condensed`)
+- **Backend:** NestJS, TypeScript, Class-Validator, Multer (image upload), ServeStaticModule
+- **Architecture:** Full-stack Monorepo (`frontend/` + `backend/`) communicating via RESTful JSON API
 
-Development will progress in small course-appropriate steps. Future technologies should be introduced only when required, following YAGNI, KISS, and Good Enough Software principles.
+### Frontend TypeScript Conventions
+- React components and pages use `.tsx`; frontend data helpers, services, and shared types use `.ts`.
+- Keep `frontend/tsconfig.json` strict, type props and DOM event handlers, and safely narrow nullable values without `any`.
+
+## Getting Started
+
+### 1. Start the Backend Server (NestJS)
+```bash
+cd backend
+npm install
+npm run prisma:generate
+npm run db:migrate
+npm run db:seed
+npm run start:dev
+# API & static uploads available at http://localhost:3001
+```
+
+Before the first migration, set `DATABASE_URL` in `backend/.env` to the PostgreSQL database for this project. Keep `.env` local and do not commit its connection string. The seed command inserts the five confirmed catalog records and skips names already present.
+
+### 2. Start the Frontend Application (React + Vite)
+```bash
+cd frontend
+npm install
+npm run dev
+# Storefront & Admin CMS available at http://localhost:5173
+```

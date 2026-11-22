@@ -3,136 +3,126 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
+import type { Product } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
-import { Product } from './entities/product.entity.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 
 @Injectable()
 export class ProductsService {
-  private readonly products: Product[] = [
-    new Product(
-      1,
-      'Apis Dorsata Nektar Kelapa',
-      'Madu Hutan',
-      250,
-      95000,
-      null,
-    ),
-    new Product(
-      2,
-      'Apis Mellifera Nektar Kaliandra',
-      'Madu Ternak',
-      250,
-      90000,
-      null,
-    ),
-    new Product(
-      3,
-      'Apis Mellifera Nektar Karet',
-      'Madu Ternak',
-      250,
-      80000,
-      null,
-    ),
-    new Product(
-      4,
-      'Apis Mellifera Nektar Akasia',
-      'Madu Ternak',
-      250,
-      70000,
-      null,
-    ),
-    new Product(
-      5,
-      'Dorsata-Kolaka',
-      null,
-      null,
-      null,
-      'assets/images/products/dorsata-kolaka.jpg',
-    ),
-  ];
+  constructor(private readonly prisma: PrismaService) {}
 
-  private nextId = this.products.length + 1;
-
-  create(createProductDto: CreateProductDto) {
+  async create(createProductDto: CreateProductDto): Promise<Product> {
     const name = createProductDto.name.trim();
-    this.ensureNameIsAvailable(name);
+    await this.ensureNameIsAvailable(name);
 
-    const product = new Product(
-      this.nextId++,
-      name,
-      createProductDto.category?.trim() || null,
-      createProductDto.sizeMl ?? null,
-      createProductDto.priceRupiah ?? null,
-      createProductDto.imagePath?.trim() || null,
-    );
-
-    this.products.push(product);
-    return product;
+    try {
+      return await this.prisma.product.create({
+        data: {
+          name,
+          category: createProductDto.category?.trim() || null,
+          sizeMl: createProductDto.sizeMl ?? null,
+          priceRupiah: createProductDto.priceRupiah ?? null,
+          imagePath: createProductDto.imagePath?.trim() || null,
+        },
+      });
+    } catch (error: unknown) {
+      if (this.hasPrismaErrorCode(error, 'P2002')) {
+        throw new ConflictException(`A product named "${name}" already exists`);
+      }
+      throw error;
+    }
   }
 
-  findAll() {
-    return this.products;
+  findAll(): Promise<Product[]> {
+    return this.prisma.product.findMany({ orderBy: { id: 'asc' } });
   }
 
-  findOne(id: number) {
+  findOne(id: number): Promise<Product> {
     return this.getProduct(id);
   }
 
-  update(id: number, updateProductDto: UpdateProductDto) {
-    const product = this.getProduct(id);
+  async update(
+    id: number,
+    updateProductDto: UpdateProductDto,
+  ): Promise<Product> {
+    const product = await this.getProduct(id);
     const nextName = updateProductDto.name?.trim() ?? product.name;
-    this.ensureNameIsAvailable(nextName, id);
+    await this.ensureNameIsAvailable(nextName, id);
 
-    if (updateProductDto.name !== undefined) {
-      product.name = nextName;
-    }
+    const data: Prisma.ProductUpdateInput = {};
+    if (updateProductDto.name !== undefined) data.name = nextName;
     if (updateProductDto.category !== undefined) {
-      product.category = updateProductDto.category?.trim() || null;
+      data.category = updateProductDto.category?.trim() || null;
     }
     if (updateProductDto.sizeMl !== undefined) {
-      product.sizeMl = updateProductDto.sizeMl;
+      data.sizeMl = updateProductDto.sizeMl;
     }
     if (updateProductDto.priceRupiah !== undefined) {
-      product.priceRupiah = updateProductDto.priceRupiah;
+      data.priceRupiah = updateProductDto.priceRupiah;
     }
     if (updateProductDto.imagePath !== undefined) {
-      product.imagePath = updateProductDto.imagePath?.trim() || null;
+      data.imagePath = updateProductDto.imagePath?.trim() || null;
     }
 
-    return product;
-  }
-
-  remove(id: number) {
-    const productIndex = this.products.findIndex(
-      (product) => product.id === id,
-    );
-    if (productIndex === -1) {
-      throw new NotFoundException(`Product with id ${id} was not found`);
+    try {
+      return await this.prisma.product.update({ where: { id }, data });
+    } catch (error: unknown) {
+      if (this.hasPrismaErrorCode(error, 'P2002')) {
+        throw new ConflictException(
+          `A product named "${nextName}" already exists`,
+        );
+      }
+      if (this.hasPrismaErrorCode(error, 'P2025')) {
+        throw new NotFoundException(`Product with id ${id} was not found`);
+      }
+      throw error;
     }
-
-    return this.products.splice(productIndex, 1)[0];
   }
 
-  private getProduct(id: number) {
-    const product = this.products.find((item) => item.id === id);
+  async remove(id: number): Promise<Product> {
+    try {
+      return await this.prisma.product.delete({ where: { id } });
+    } catch (error: unknown) {
+      if (this.hasPrismaErrorCode(error, 'P2025')) {
+        throw new NotFoundException(`Product with id ${id} was not found`);
+      }
+      throw error;
+    }
+  }
+
+  private async getProduct(id: number): Promise<Product> {
+    const product = await this.prisma.product.findUnique({ where: { id } });
     if (!product) {
       throw new NotFoundException(`Product with id ${id} was not found`);
     }
-
     return product;
   }
 
-  private ensureNameIsAvailable(name: string, excludedId?: number) {
-    const normalizedName = name.trim().toLowerCase();
-    const duplicate = this.products.some(
-      (product) =>
-        product.id !== excludedId &&
-        product.name.trim().toLowerCase() === normalizedName,
-    );
+  private async ensureNameIsAvailable(
+    name: string,
+    excludedId?: number,
+  ): Promise<void> {
+    const duplicate = await this.prisma.product.findFirst({
+      where: {
+        name: { equals: name.trim(), mode: 'insensitive' },
+        ...(excludedId === undefined ? {} : { id: { not: excludedId } }),
+      },
+      select: { id: true },
+    });
 
     if (duplicate) {
       throw new ConflictException(`A product named "${name}" already exists`);
     }
+  }
+
+  private hasPrismaErrorCode(error: unknown, code: string): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === code
+    );
   }
 }

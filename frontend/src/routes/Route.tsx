@@ -1,0 +1,107 @@
+import { useEffect } from "react";
+import {
+  Navigate,
+  Outlet,
+  useLocation,
+  type RouteObject,
+} from "react-router";
+import AnnouncementBar from "../components/layout/AnnouncementBar";
+import Navbar from "../components/layout/Navbar";
+import SiteFooter from "../components/layout/SiteFooter";
+import { ProductsProvider, useProducts } from "../providers/ProductsProvider";
+import AboutScreen from "../page/AboutScreen";
+import AdminDashboardScreen from "../page/AdminDashboardScreen";
+import AdminLoginScreen from "../page/AdminLoginScreen";
+import HomeScreen from "../page/HomeScreen";
+import OrderScreen from "../page/OrderScreen";
+import ProductDetailScreen from "../page/ProductDetailScreen";
+import ProductScreen from "../page/ProductScreen";
+
+const SESSION_KEY = "madu-petani-admin-auth";
+
+function PublicLayout() {
+  const { products, requestStatus, loadProducts } = useProducts();
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname, location.search]);
+
+  return (
+    <div className="min-h-screen bg-brand-cream text-brand-ink">
+      <AnnouncementBar />
+      <Navbar products={products} />
+      {requestStatus === "loading" ? (
+        <main
+          className="mx-auto flex min-h-[70vh] max-w-6xl items-center px-5 py-10 sm:px-8 sm:py-14"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="m-0 text-lg font-semibold text-brand-forest">
+            Memuat daftar produk...
+          </p>
+        </main>
+      ) : requestStatus === "error" ? (
+        <main className="mx-auto flex min-h-[70vh] max-w-6xl items-center px-5 py-10 sm:px-8 sm:py-14">
+          <section className="rounded-2xl border border-brand-border bg-brand-white p-6 shadow-sm sm:p-8">
+            <h1 className="m-0 font-display text-2xl font-bold text-brand-ink">
+              Daftar produk belum dapat dimuat
+            </h1>
+            <p className="mb-5 mt-3 leading-7 text-brand-muted" role="alert">
+              Terjadi kendala saat mengambil data produk. Silakan coba lagi.
+            </p>
+            <button
+              className="inline-flex rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+              type="button"
+              onClick={() => void loadProducts()}
+            >
+              Coba Lagi
+            </button>
+          </section>
+        </main>
+      ) : (
+        <Outlet />
+      )}
+      <SiteFooter />
+    </div>
+  );
+}
+
+function ProtectedAdminLayout() {
+  return window.sessionStorage.getItem(SESSION_KEY) === "true" ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/admin/login" replace />
+  );
+}
+
+const routes: RouteObject[] = [
+  {
+    element: (
+      <ProductsProvider>
+        <Outlet />
+      </ProductsProvider>
+    ),
+    children: [
+      {
+        element: <PublicLayout />,
+        children: [
+          { path: "/", element: <HomeScreen /> },
+          { path: "/products", element: <ProductScreen /> },
+          { path: "/products/:id", element: <ProductDetailScreen /> },
+          { path: "/about", element: <AboutScreen /> },
+          { path: "/order", element: <OrderScreen /> },
+        ],
+      },
+      { path: "/admin/login", element: <AdminLoginScreen /> },
+      {
+        path: "/admin",
+        element: <ProtectedAdminLayout />,
+        children: [{ index: true, element: <AdminDashboardScreen /> }],
+      },
+      { path: "*", element: <Navigate to="/" replace /> },
+    ],
+  },
+];
+
+export default routes;
