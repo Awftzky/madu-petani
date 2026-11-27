@@ -74,7 +74,9 @@ npm run start:dev
 # API & static uploads available at http://localhost:3001
 ```
 
-Before the first migration, set `DATABASE_URL` in `backend/.env` to the PostgreSQL database for this project. Keep `.env` local and do not commit its connection string. The seed command inserts the five confirmed catalog records and skips names already present.
+Before the first migration, set `DATABASE_URL` in `backend/.env` to the PostgreSQL database for this project and set `JWT_SECRET` to a random value with at least 32 characters. Keep `.env` local and do not commit its connection string or signing secret. The seed command inserts the five confirmed catalog records and skips names already present.
+
+The first visit to `/admin/login` offers a one-time admin account setup. After that account is created, use the same page to sign in. Admin login returns a JWT, and product create, update, and delete API requests require it in `Authorization: Bearer <token>`; public product reads remain available without a token.
 
 ### 2. Start the Frontend Application (React + Vite)
 ```bash
@@ -83,3 +85,5 @@ npm install
 npm run dev
 # Storefront & Admin CMS available at http://localhost:5173
 ```
+
+The frontend uses `http://localhost:3001` for API requests by default. Set `VITE_API_URL` in the frontend environment if the backend runs at another address.

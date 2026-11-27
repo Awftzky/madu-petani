@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
+import { clearAdminToken, getCurrentAdmin } from "../services/authApi";
 import { addProductImages, formatPrice } from "../data/products";
 import {
   createProduct,
@@ -18,8 +19,6 @@ import type {
   ProductInput,
   TrustPillar,
 } from "../types";
-
-const SESSION_KEY = "madu-petani-admin-auth";
 
 interface ProductFormValues {
   name: string;
@@ -148,6 +147,19 @@ const AdminDashboardScreen = () => {
   useEffect(() => {
     document.title = "Kelola Toko | MADU PETANI";
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentAdmin().catch(() => {
+      if (!active) return;
+      clearAdminToken();
+      navigate("/admin/login", { replace: true });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   useEffect(() => {
     const refreshProducts = () => {
@@ -363,7 +375,7 @@ const AdminDashboardScreen = () => {
   };
 
   const handleLogout = () => {
-    window.sessionStorage.removeItem(SESSION_KEY);
+    clearAdminToken();
     navigate("/admin/login", { replace: true });
   };
 

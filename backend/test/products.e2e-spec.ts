@@ -1,13 +1,18 @@
+import 'dotenv/config';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
 describe('ProductsController (e2e)', () => {
   let app: INestApplication<App>;
+  let accessToken: string;
+  let createdProductId: number | null = null;
 
   beforeEach(async () => {
+    process.env.JWT_SECRET ??= 'test-only-jwt-secret-with-at-least-32-characters';
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -17,56 +22,95 @@ describe('ProductsController (e2e)', () => {
       new ValidationPipe({ whitelist: true, transform: true }),
     );
     await app.init();
+    accessToken = await app.get(JwtService).signAsync({
+      sub: 1,
+      username: 'test-owner',
+      role: 'OWNER',
+    });
   });
 
   afterEach(async () => {
-    await app.close();
+    if (app && createdProductId !== null) {
+      await request(app.getHttpServer())
+        .delete(`/products/${createdProductId}`)
+        .set('Authorization', `Bearer ${accessToken}`);
+    }
+    if (app) await app.close();
+    createdProductId = null;
   });
 
   it('supports create, list, find, update, and remove', async () => {
+    const existingProducts = await request(app.getHttpServer())
+      .get('/products')
+      .expect(200);
+    const productName = `Produk Uji Task 09 ${Date.now()}`;
+    const updatedProductName = `${productName} diperbarui`;
     const created = await request(app.getHttpServer())
       .post('/products')
-      .send({ name: 'Produk Uji Task 09' })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: productName })
       .expect(201);
+    createdProductId = created.body.id as number;
 
     expect(created.body).toMatchObject({
-      id: 6,
-      name: 'Produk Uji Task 09',
+      name: productName,
       category: null,
       sizeMl: null,
       priceRupiah: null,
       imagePath: null,
     });
+    expect(created.body.id).toEqual(expect.any(Number));
 
     const listed = await request(app.getHttpServer())
       .get('/products')
       .expect(200);
-    expect(listed.body).toHaveLength(6);
+    expect(listed.body).toHaveLength(existingProducts.body.length + 1);
 
     const found = await request(app.getHttpServer())
       .get(`/products/${created.body.id}`)
       .expect(200);
-    expect(found.body.name).toBe('Produk Uji Task 09');
+    expect(found.body.name).toBe(productName);
 
     const updated = await request(app.getHttpServer())
       .patch(`/products/${created.body.id}`)
-      .send({ name: 'Produk Uji Task 09 diperbarui' })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: updatedProductName })
       .expect(200);
-    expect(updated.body.name).toBe('Produk Uji Task 09 diperbarui');
+    expect(updated.body.name).toBe(updatedProductName);
 
     const removed = await request(app.getHttpServer())
       .delete(`/products/${created.body.id}`)
+      .set('Authorization', `Bearer ${accessToken}`)
       .expect(200);
     expect(removed.body.id).toBe(created.body.id);
+    createdProductId = null;
 
     await request(app.getHttpServer())
       .get(`/products/${created.body.id}`)
       .expect(404);
   });
 
+  it('rejects product mutations without a valid bearer token', async () => {
+    await request(app.getHttpServer())
+      .post('/products')
+      .send({ name: 'Produk Tanpa Token' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .patch('/products/1')
+      .set('Authorization', 'Bearer invalid-token')
+      .send({ name: 'Produk Tanpa Token' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .delete('/products/1')
+      .expect(401);
+  });
+
   it('rejects invalid product data', async () => {
     await request(app.getHttpServer())
       .post('/products')
+      .set('Authorization', `Bearer ${accessToken}`)
       .send({ name: 'x', priceRupiah: -1 })
       .expect(400);
   });
@@ -74,6 +118,7 @@ describe('ProductsController (e2e)', () => {
   it('rejects invalid product updates', async () => {
     await request(app.getHttpServer())
       .patch('/products/1')
+      .set('Authorization', `Bearer ${accessToken}`)
       .send({ priceRupiah: -1 })
       .expect(400);
   });
@@ -81,6 +126,7 @@ describe('ProductsController (e2e)', () => {
   it('rejects duplicate product names', async () => {
     await request(app.getHttpServer())
       .post('/products')
+      .set('Authorization', `Bearer ${accessToken}`)
       .send({ name: 'Apis Dorsata Nektar Kelapa' })
       .expect(409);
   });

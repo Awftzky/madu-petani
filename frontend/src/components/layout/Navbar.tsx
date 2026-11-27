@@ -2,6 +2,7 @@ import logo from "../../assets/images/profile/logo.jpg";
 import { Link, NavLink } from "react-router";
 import NavbarSearch from "./NavbarSearch";
 import type { Product } from "../../types";
+import { isAdminAuthenticated } from "../../services/authApi";
 
 interface NavbarProps {
   products: Product[];
@@ -15,10 +16,7 @@ const links = [
 ];
 
 const Navbar = ({ products }: NavbarProps) => {
-  const adminHref =
-    window.sessionStorage.getItem("madu-petani-admin-auth") === "true"
-      ? "/admin"
-      : "/admin/login";
+  const adminHref = isAdminAuthenticated() ? "/admin" : "/admin/login";
 
   return (
   <header>

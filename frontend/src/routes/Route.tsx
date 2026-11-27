@@ -16,8 +16,7 @@ import HomeScreen from "../page/HomeScreen";
 import OrderScreen from "../page/OrderScreen";
 import ProductDetailScreen from "../page/ProductDetailScreen";
 import ProductScreen from "../page/ProductScreen";
-
-const SESSION_KEY = "madu-petani-admin-auth";
+import { isAdminAuthenticated } from "../services/authApi";
 
 function PublicLayout() {
   const { products, requestStatus, loadProducts } = useProducts();
@@ -68,7 +67,7 @@ function PublicLayout() {
 }
 
 function ProtectedAdminLayout() {
-  return window.sessionStorage.getItem(SESSION_KEY) === "true" ? (
+  return isAdminAuthenticated() ? (
     <Outlet />
   ) : (
     <Navigate to="/admin/login" replace />

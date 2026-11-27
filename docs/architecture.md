@@ -34,11 +34,16 @@ This document defines the technical implementation blueprint connecting the **Re
 
 ### A. `AuthModule` (`/auth`)
 Provides simple, secure credential verification for the UMKM owner.
+- `GET /auth/registration-status` — Reports whether the one-time initial admin setup is still available.
+- `POST /auth/register` — Creates the initial owner account only; the submitted password is hashed with bcrypt before it is stored.
 - `POST /auth/login`
   - **Request Body:** `{ "username": "admin", "password": "..." }`
   - **Response (`200 OK`):** `{ "accessToken": "<token>", "admin": { "username": "admin", "role": "OWNER" } }`
   - **Error (`401 Unauthorized`):** Invalid username or password.
-- **Guard (`AdminAuthGuard`):** Protects mutating endpoints (`POST`, `PATCH`, `DELETE` on `/products` and `PATCH` on `/company-profile`) via `Authorization: Bearer <token>`.
+- `GET /auth/me` — Private endpoint for checking the current admin session.
+- **Guard (`JwtAuthGuard`):** Validates `Authorization: Bearer <token>` and returns 401 for a missing, invalid, or expired token. It protects product mutations (`POST`, `PATCH`, `DELETE` on `/products`); public product reads stay unauthenticated.
+- **Signing secret:** `JWT_SECRET` must be set in the local backend environment and contain at least 32 characters. Tokens expire after one hour.
+- **Security headers:** Helmet is enabled in `backend/src/main.ts`.
 
 ### B. `ProductsModule` (`/products`)
 Manages honey catalog items, search filtering, and direct photo uploads.
