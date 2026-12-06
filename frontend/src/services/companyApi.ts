@@ -1,6 +1,7 @@
 import type { CompanyProfile } from "../types";
-import heroImage from "../assets/images/products/madu.jpg";
-import aboutImage from "../assets/images/products/dorsata-kolaka.jpg";
+import { resolveProductImage } from "../data/products";
+import heroImage from "../assets/images/products/madu.webp";
+import aboutImage from "../assets/images/products/dorsata-kolaka.webp";
 
 const STORAGE_KEY = "madu-petani-company-profile";
 
@@ -54,7 +55,12 @@ export function getCompanyProfile(): CompanyProfile {
       const profile: unknown = JSON.parse(savedProfile);
 
       if (profile && typeof profile === "object" && !Array.isArray(profile)) {
-        return { ...initialCompanyProfile, ...(profile as Partial<CompanyProfile>) };
+        const saved = { ...initialCompanyProfile, ...(profile as Partial<CompanyProfile>) };
+        return {
+          ...saved,
+          heroImageUrl: resolveProductImage(saved.heroImageUrl),
+          aboutImageUrl: resolveProductImage(saved.aboutImageUrl),
+        };
       }
     } catch {
       // Replace invalid saved data with the confirmed starting profile.

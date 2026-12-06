@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import logo from "../../assets/images/profile/logo.jpg";
+import logo from "../../assets/images/profile/logo.webp";
 import { getCompanyProfile } from "../../services/companyApi";
 import type { CompanyProfile } from "../../types";
 

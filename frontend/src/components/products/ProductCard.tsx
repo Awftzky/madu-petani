@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router";
 import { formatPrice } from "../../data/products";
 import type { Product } from "../../types";
@@ -32,6 +33,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
           src={product.image || product.imageUrl || product.imagePath || undefined}
           alt={product.imageAlt || product.name}
+          loading="lazy"
         />
       </Link>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -58,4 +60,4 @@ const ProductCard = ({ product }: ProductCardProps) => {
   );
 };
 
-export default ProductCard;
+export default memo(ProductCard);

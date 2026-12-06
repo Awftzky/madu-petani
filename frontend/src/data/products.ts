@@ -1,6 +1,6 @@
 import type { Product } from "../types";
-import honeyProductsImage from "../assets/images/products/madu.jpg";
-import dorsataKolakaImage from "../assets/images/products/dorsata-kolaka.jpg";
+import honeyProductsImage from "../assets/images/products/madu.webp";
+import dorsataKolakaImage from "../assets/images/products/dorsata-kolaka.webp";
 
 const productImages: Record<string, { image: string; imageAlt: string }> = {
   "apis-dorsata-nektar-kelapa": {
@@ -25,15 +25,25 @@ const productImages: Record<string, { image: string; imageAlt: string }> = {
   },
 };
 
+export function resolveProductImage(url: string): string {
+  // Older catalog and company edits may contain a bundled URL from a previous build.
+  const bundledImage = /^\/(?:assets\/(madu|dorsata-kolaka)-[\w-]+|src\/assets\/images\/products\/(madu|dorsata-kolaka))\.(?:jpg|webp)$/.exec(url);
+  if (!bundledImage) return url;
+  return (bundledImage[1] ?? bundledImage[2]) === "madu"
+    ? honeyProductsImage
+    : dorsataKolakaImage;
+}
+
 export function addProductImages(productList: Product[]): Product[] {
   return productList.map((product) => ({
     ...product,
-    image:
+    image: resolveProductImage(
       product.image ||
       product.imageUrl ||
       product.imagePath ||
       productImages[product.id]?.image ||
       honeyProductsImage,
+    ),
     imageAlt:
       product.imageAlt ||
       productImages[product.id]?.imageAlt ||

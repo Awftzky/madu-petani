@@ -87,6 +87,7 @@ const HomeScreen = () => {
               className="relative aspect-[4/3] w-full rounded-[1.6rem] bg-brand-cream object-cover shadow-2xl"
               src={company.heroImageUrl || company.aboutImageUrl}
               alt={company.heroImageAlt || "Produk madu MADU PETANI"}
+              fetchPriority="high"
             />
             <figcaption className="absolute bottom-4 left-5 rounded-xl bg-brand-white px-5 py-3 text-sm font-semibold text-brand-ink shadow-lg sm:left-8">
               {company.brandName || "MADU PETANI"} · Sulawesi
@@ -159,6 +160,7 @@ const HomeScreen = () => {
             <img
               className="aspect-[4/3] w-full rounded-[1.5rem] object-cover"
               src={company.aboutImageUrl || company.heroImageUrl}
+              loading="lazy"
               alt={
                 company.aboutImageAlt ||
                 "Madu dan produk MADU PETANI dari Sulawesi"

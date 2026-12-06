@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import honeyProductsImage from "../../assets/images/products/madu.jpg";
+import honeyProductsImage from "../../assets/images/products/madu.webp";
 import { formatPrice } from "../../data/products";
 import type { Product } from "../../types";
 

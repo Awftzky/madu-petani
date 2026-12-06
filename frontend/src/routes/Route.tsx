@@ -9,13 +9,7 @@ import AnnouncementBar from "../components/layout/AnnouncementBar";
 import Navbar from "../components/layout/Navbar";
 import SiteFooter from "../components/layout/SiteFooter";
 import { ProductsProvider, useProducts } from "../providers/ProductsProvider";
-import AboutScreen from "../page/AboutScreen";
-import AdminDashboardScreen from "../page/AdminDashboardScreen";
-import AdminLoginScreen from "../page/AdminLoginScreen";
 import HomeScreen from "../page/HomeScreen";
-import OrderScreen from "../page/OrderScreen";
-import ProductDetailScreen from "../page/ProductDetailScreen";
-import ProductScreen from "../page/ProductScreen";
 import { isAdminAuthenticated } from "../services/authApi";
 
 function PublicLayout() {
@@ -76,6 +70,11 @@ function ProtectedAdminLayout() {
 
 const routes: RouteObject[] = [
   {
+    hydrateFallbackElement: (
+      <p className="p-5 text-brand-forest" role="status">
+        Memuat halaman...
+      </p>
+    ),
     element: (
       <ProductsProvider>
         <Outlet />
@@ -86,17 +85,37 @@ const routes: RouteObject[] = [
         element: <PublicLayout />,
         children: [
           { path: "/", element: <HomeScreen /> },
-          { path: "/products", element: <ProductScreen /> },
-          { path: "/products/:id", element: <ProductDetailScreen /> },
-          { path: "/about", element: <AboutScreen /> },
-          { path: "/order", element: <OrderScreen /> },
+          {
+            path: "/products",
+            lazy: { Component: async () => (await import("../page/ProductScreen")).default },
+          },
+          {
+            path: "/products/:id",
+            lazy: { Component: async () => (await import("../page/ProductDetailScreen")).default },
+          },
+          {
+            path: "/about",
+            lazy: { Component: async () => (await import("../page/AboutScreen")).default },
+          },
+          {
+            path: "/order",
+            lazy: { Component: async () => (await import("../page/OrderScreen")).default },
+          },
         ],
       },
-      { path: "/admin/login", element: <AdminLoginScreen /> },
+      {
+        path: "/admin/login",
+        lazy: { Component: async () => (await import("../page/AdminLoginScreen")).default },
+      },
       {
         path: "/admin",
         element: <ProtectedAdminLayout />,
-        children: [{ index: true, element: <AdminDashboardScreen /> }],
+        children: [
+          {
+            index: true,
+            lazy: { Component: async () => (await import("../page/AdminDashboardScreen")).default },
+          },
+        ],
       },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

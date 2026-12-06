@@ -1,4 +1,4 @@
-import logo from "../../assets/images/profile/logo.jpg";
+import logo from "../../assets/images/profile/logo.webp";
 import { Link, NavLink } from "react-router";
 import NavbarSearch from "./NavbarSearch";
 import type { Product } from "../../types";
