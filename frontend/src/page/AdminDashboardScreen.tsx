@@ -42,6 +42,7 @@ interface CompanyFormValues {
   brandStory: string;
   vision: string;
   values: string;
+  trustSectionTitle: string;
   trustPillars: TrustPillar[];
   addressText: string;
   operatingHours: string;
@@ -74,6 +75,7 @@ const emptyCompanyForm: CompanyFormValues = {
   brandStory: "",
   vision: "",
   values: "",
+  trustSectionTitle: "",
   trustPillars: [],
   addressText: "",
   operatingHours: "",
@@ -97,10 +99,11 @@ function companyToForm(profile: CompanyProfile): CompanyFormValues {
     brandStory: formValue(profile.brandStory),
     vision: formValue(profile.vision),
     values: formValue(profile.values),
+    trustSectionTitle: formValue(profile.trustSectionTitle),
     trustPillars: Array.isArray(profile.trustPillars)
       ? profile.trustPillars.map((pillar) => ({
-          title: pillar.title || "",
-          description: pillar.description || "",
+          title: formValue(pillar.title),
+          description: formValue(pillar.description),
         }))
       : [],
     addressText: formValue(profile.addressText),
@@ -333,11 +336,16 @@ const AdminDashboardScreen = () => {
   const handleCompanySave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const brandName = companyForm.brandName.trim();
+    const trustSectionTitle = companyForm.trustSectionTitle.trim();
     const rawWhatsApp = companyForm.whatsappNumber.trim();
     const whatsappNumber = rawWhatsApp.replace(/\D/g, "");
 
     if (!brandName) {
-      setCompanyMessage("Nama brand perlu diisi.");
+      setCompanyMessage("Nama merek perlu diisi.");
+      return;
+    }
+    if (!trustSectionTitle) {
+      setCompanyMessage("Judul bagian Kenapa Memilih Madu Petani perlu diisi.");
       return;
     }
     if (
@@ -360,6 +368,7 @@ const AdminDashboardScreen = () => {
         brandStory: companyForm.brandStory.trim() || "TBD",
         vision: companyForm.vision.trim() || "TBD",
         values: companyForm.values.trim() || "TBD",
+        trustSectionTitle,
         trustPillars: companyForm.trustPillars.map((pillar) => ({
           title: pillar.title.trim() || "TBD",
           description: pillar.description.trim() || "TBD",
@@ -396,7 +405,7 @@ const AdminDashboardScreen = () => {
               className="inline-flex items-center justify-center rounded-full border border-brand-white/35 px-5 py-2.5 text-sm font-semibold text-brand-white no-underline transition hover:bg-brand-white/10"
               to="/"
             >
-              Lihat Website Toko
+              Lihat Situs Toko
             </Link>
             <button
               className="inline-flex items-center justify-center rounded-full bg-brand-gold px-5 py-2.5 text-sm font-bold text-brand-ink transition hover:bg-brand-gold-hover"
@@ -573,7 +582,7 @@ const AdminDashboardScreen = () => {
               <div className="grid gap-5 sm:grid-cols-2">
                 <p className="m-0">
                   <label className="block font-semibold" htmlFor="company-brand-name">
-                    Nama Brand
+                    Nama Merek
                   </label>
                   <input
                     className={inputClassName}
@@ -617,7 +626,7 @@ const AdminDashboardScreen = () => {
                 </p>
                 <p className="m-0">
                   <label className="block font-semibold" htmlFor="company-brand-overview">
-                    Ringkasan Brand
+                    Ringkasan Merek
                   </label>
                   <textarea
                     className={inputClassName}
@@ -671,7 +680,7 @@ const AdminDashboardScreen = () => {
               <div className="grid gap-5 sm:grid-cols-2">
                 <p className="m-0">
                   <label className="block font-semibold" htmlFor="company-hero-title">
-                    Judul Banner Utama
+                    Judul Bagian Utama
                   </label>
                   <input
                     className={inputClassName}
@@ -682,7 +691,7 @@ const AdminDashboardScreen = () => {
                 </p>
                 <p className="m-0">
                   <label className="block font-semibold" htmlFor="company-hero-subtitle">
-                    Subjudul Banner Utama
+                    Subjudul Bagian Utama
                   </label>
                   <input
                     className={inputClassName}
@@ -707,9 +716,21 @@ const AdminDashboardScreen = () => {
               </p>
 
               <fieldset className="m-0 grid gap-4 border-0 p-0">
-                <legend className="font-semibold">Keunggulan Madu Petani</legend>
+                <legend className="font-semibold">Kenapa Memilih Madu Petani</legend>
                 <p className="m-0 text-sm text-brand-muted">
-                  Ubah empat keunggulan yang tampil di halaman utama dan Tentang Kami.
+                  Judul bagian tampil di Beranda. Isi keunggulan juga tampil di Tentang Kami.
+                </p>
+                <p className="m-0">
+                  <label className="block text-sm font-semibold" htmlFor="company-trust-section-title">
+                    Judul Bagian di Beranda
+                  </label>
+                  <input
+                    className={inputClassName}
+                    id="company-trust-section-title"
+                    value={companyForm.trustSectionTitle}
+                    required
+                    onChange={(event) => setCompanyForm({ ...companyForm, trustSectionTitle: event.target.value })}
+                  />
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {companyForm.trustPillars.map((pillar, index) => (

@@ -73,9 +73,11 @@ const AdminLoginScreen = () => {
       }
     } catch (error: unknown) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Permintaan belum berhasil. Silakan coba lagi.",
+        error instanceof TypeError
+          ? "Layanan masuk belum dapat dihubungi. Silakan coba lagi nanti."
+          : error instanceof Error
+            ? error.message
+            : "Permintaan belum berhasil. Silakan coba lagi.",
       );
       setMessageType("error");
     } finally {

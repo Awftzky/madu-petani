@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Link } from "react-router";
+import { displayText } from "../../data/displayText";
 import { formatPrice } from "../../data/products";
 import type { Product } from "../../types";
 
@@ -8,12 +9,12 @@ interface ProductCardProps {
 }
 
 const ProductCard = ({ product }: ProductCardProps) => {
-  const category = product.category || "TBD";
-  const nectar = product.nectarType || product.nectar || "TBD";
+  const category = displayText(product.category);
+  const nectar = displayText(product.nectarType || product.nectar);
   const volume =
     typeof product.sizeMl === "number"
       ? `${product.sizeMl} ml`
-      : product.size || "TBD";
+      : displayText(product.size);
   const price = formatPrice(product.price ?? product.priceRupiah);
   const categoryClass =
     category === "Madu Hutan"
@@ -30,7 +31,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         aria-label={`Lihat detail ${product.name}`}
       >
         <img
-          className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
           src={product.image || product.imageUrl || product.imagePath || undefined}
           alt={product.imageAlt || product.name}
           loading="lazy"
@@ -47,7 +48,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           Nektar {nectar} <span aria-hidden="true">·</span> {volume}
         </p>
         <p className="mb-5 mt-0 text-lg font-bold text-brand-ink">
-          {price === "TBD" ? "TBD" : price}
+          {price}
         </p>
         <Link
           className="mt-auto inline-flex items-center justify-center rounded-lg bg-brand-gold px-4 py-3 text-sm font-bold text-brand-ink no-underline transition hover:bg-brand-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-forest"

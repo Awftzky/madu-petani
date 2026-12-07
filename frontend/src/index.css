@@ -66,6 +66,12 @@ textarea {
   animation-play-state: paused;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .value-marquee-track {
     animation: none;

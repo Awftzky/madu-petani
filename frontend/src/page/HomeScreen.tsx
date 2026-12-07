@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import ProductGrid from "../components/products/ProductGrid";
+import { displayText } from "../data/displayText";
 import { useProducts } from "../providers/ProductsProvider";
 import { getCompanyProfile } from "../services/companyApi";
 import type { CompanyProfile } from "../types";
@@ -50,17 +51,17 @@ const HomeScreen = () => {
               Madu dari Sulawesi · MADU PETANI
             </p>
             <h1 className="m-0 max-w-2xl font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-              {company.heroTitle || company.brandName || "MADU PETANI"}
+              {displayText(company.heroTitle || company.brandName || "MADU PETANI")}
             </h1>
             <p className="mb-0 mt-6 max-w-xl text-base leading-8 text-brand-white/75 sm:text-lg">
-              {company.heroSubtitle || "TBD"}
+              {displayText(company.heroSubtitle)}
             </p>
 
             <ul
               className="mt-7 flex list-none flex-wrap gap-2 p-0"
-              aria-label="Keunggulan madu"
+              aria-label="Pilihan madu"
             >
-              {["100% Murni", "Dari Sulawesi", "Petani Lokal"].map((badge) => (
+              {["Madu Hutan", "Madu Ternak"].map((badge) => (
                 <li
                   key={badge}
                   className="rounded-full border border-brand-white/20 bg-brand-white/5 px-4 py-2 text-sm font-semibold text-brand-white"
@@ -122,18 +123,15 @@ const HomeScreen = () => {
         )}
       </section>
 
-      <section className="bg-brand-forest text-brand-white">
+      <section className="bg-brand-forest text-brand-white" aria-labelledby="home-trust-title">
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
-            Dari petani Sulawesi
-          </p>
-          <h2 className="mb-8 mt-0 max-w-2xl font-display text-3xl font-bold sm:text-4xl">
-            Kenapa Memilih Madu Petani?
+          <h2 id="home-trust-title" className="mb-8 mt-0 max-w-2xl font-display text-3xl font-bold sm:text-4xl">
+            {displayText(company.trustSectionTitle)}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {trustPillars.map((pillar, index) => (
               <article
-                key={pillar.title}
+                key={index}
                 className="rounded-2xl border border-brand-white/15 bg-brand-white/5 p-5 sm:p-6"
               >
                 <span
@@ -143,10 +141,10 @@ const HomeScreen = () => {
                   0{index + 1}
                 </span>
                 <h3 className="m-0 font-display text-xl font-bold">
-                  {pillar.title}
+                  {displayText(pillar.title)}
                 </h3>
                 <p className="mb-0 mt-3 text-sm leading-6 text-brand-white/70">
-                  {pillar.description || "Informasi selengkapnya: TBD."}
+                  {displayText(pillar.description)}
                 </p>
               </article>
             ))}
@@ -172,10 +170,10 @@ const HomeScreen = () => {
               Asal dan cerita
             </p>
             <h2 className="m-0 font-display text-3xl font-bold text-brand-ink sm:text-4xl">
-              {company.aboutTitle || "Cerita MADU PETANI"}
+              {displayText(company.aboutTitle || "Cerita MADU PETANI")}
             </h2>
             <p className="mb-0 mt-5 max-w-xl whitespace-pre-line leading-8 text-brand-muted">
-              {company.brandStory || "TBD"}
+              {displayText(company.brandStory)}
             </p>
             <Link
               className="mt-6 inline-flex font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4 hover:text-brand-amber"
@@ -220,7 +218,7 @@ const HomeScreen = () => {
               <p className="mb-5 mt-3 flex-1 leading-7 text-brand-muted">
                 {product.benefitsAndUsage ||
                   product.shortDescription ||
-                  "Informasi manfaat dan cara konsumsi: TBD."}
+                  "Informasi manfaat dan cara konsumsi belum tersedia."}
               </p>
               <Link
                 className="w-fit font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4 hover:text-brand-amber"

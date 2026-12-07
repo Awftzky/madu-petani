@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import { displayText } from "../data/displayText";
 import { formatPrice } from "../data/products";
 import { useProducts } from "../providers/ProductsProvider";
 import { getCompanyProfile } from "../services/companyApi";
@@ -43,14 +44,14 @@ const ProductDetailScreen = () => {
     );
   }
 
-  const category = product.category || "TBD";
-  const nectar = product.nectarType || product.nectar || "TBD";
+  const category = displayText(product.category);
+  const nectar = displayText(product.nectarType || product.nectar);
   const volume =
     typeof product.sizeMl === "number"
       ? `${product.sizeMl} ml`
-      : product.size || "TBD";
+      : displayText(product.size);
   const price = formatPrice(product.price ?? product.priceRupiah);
-  const origin = product.origin || "TBD";
+  const origin = displayText(product.origin);
   const whatsappNumber = String(company.whatsappNumber || "").replace(/\D/g, "");
   const hasWhatsAppNumber = /^628\d+$/.test(whatsappNumber);
   const whatsappMessage = [
@@ -72,7 +73,7 @@ const ProductDetailScreen = () => {
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
-      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-brand-muted">
+      <nav aria-label="Jejak navigasi" className="mb-6 text-sm text-brand-muted">
         <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
           <li>
             <Link
@@ -132,7 +133,7 @@ const ProductDetailScreen = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Pesan via WhatsApp
+                  Pesan lewat WhatsApp
                 </a>
               ) : (
                 <button
@@ -141,14 +142,14 @@ const ProductDetailScreen = () => {
                   disabled
                   title="Nomor WhatsApp belum tersedia"
                 >
-                  Pesan via WhatsApp
+                  Pesan lewat WhatsApp
                 </button>
               )}
               <Link
                 className="inline-flex flex-1 items-center justify-center rounded-full border border-brand-forest/30 px-5 py-3 text-center font-bold text-brand-ink no-underline transition hover:bg-brand-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-forest"
                 to={`/order?product=${encodeURIComponent(product.id)}`}
               >
-                Pesan via Form
+                Pesan lewat formulir
               </Link>
             </div>
             {!hasWhatsAppNumber && (
@@ -162,7 +163,7 @@ const ProductDetailScreen = () => {
                   key={badge.title}
                   className="rounded-full border border-brand-border bg-brand-white px-3 py-2 text-xs font-semibold text-brand-forest"
                 >
-                  {badge.title}
+                  {displayText(badge.title)}
                 </li>
               ))}
             </ul>
@@ -172,26 +173,26 @@ const ProductDetailScreen = () => {
             <details className="group border-b border-brand-border py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-brand-ink marker:hidden">
                 Deskripsi &amp; Profil Rasa
-                <span className="text-brand-amber transition group-open:rotate-45" aria-hidden="true">+</span>
+                <span className="text-brand-amber motion-safe:transition group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <p className="mb-1 mt-4 leading-7 text-brand-muted">
                 {product.flavorProfile || product.description || product.shortDescription ||
-                  "Deskripsi dan profil rasa: TBD."}
+                  "Deskripsi dan profil rasa belum tersedia."}
               </p>
             </details>
             <details className="group border-b border-brand-border py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-brand-ink marker:hidden">
                 Manfaat &amp; Cara Konsumsi
-                <span className="text-brand-amber transition group-open:rotate-45" aria-hidden="true">+</span>
+                <span className="text-brand-amber motion-safe:transition group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <p className="mb-1 mt-4 leading-7 text-brand-muted">
-                {product.benefitsAndUsage || "Informasi manfaat dan cara konsumsi: TBD."}
+                {product.benefitsAndUsage || "Informasi manfaat dan cara konsumsi belum tersedia."}
               </p>
             </details>
             <details className="group border-b border-brand-border py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-brand-ink marker:hidden">
                 Asal Panen &amp; Penyimpanan
-                <span className="text-brand-amber transition group-open:rotate-45" aria-hidden="true">+</span>
+                <span className="text-brand-amber motion-safe:transition group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <div className="mt-4 space-y-2 leading-7 text-brand-muted">
                 <p className="m-0">
@@ -199,11 +200,11 @@ const ProductDetailScreen = () => {
                 </p>
                 <p className="m-0">
                   <strong className="text-brand-ink">Cerita panen:</strong>{" "}
-                  {product.harvestStory || "TBD"}
+                  {displayText(product.harvestStory)}
                 </p>
                 <p className="m-0">
                   <strong className="text-brand-ink">Penyimpanan:</strong>{" "}
-                  {product.storageInstructions || product.storage || "TBD"}
+                  {displayText(product.storageInstructions || product.storage)}
                 </p>
               </div>
             </details>

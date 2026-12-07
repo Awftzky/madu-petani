@@ -9,10 +9,10 @@ interface NavbarProps {
 }
 
 const links = [
-  { id: "home", label: "Home", href: "/" },
-  { id: "products", label: "Products", href: "/products" },
-  { id: "about", label: "About Us", href: "/about" },
-  { id: "order", label: "Order / Contact", href: "/order" },
+  { id: "home", label: "Beranda", href: "/" },
+  { id: "products", label: "Produk", href: "/products" },
+  { id: "about", label: "Tentang Kami", href: "/about" },
+  { id: "order", label: "Pesan / Kontak", href: "/order" },
 ];
 
 const Navbar = ({ products }: NavbarProps) => {
@@ -25,7 +25,7 @@ const Navbar = ({ products }: NavbarProps) => {
         <Link
           className="flex shrink-0 items-center gap-3 text-brand-ink no-underline"
           to="/"
-          aria-label="MADU PETANI home"
+          aria-label="Beranda MADU PETANI"
         >
           <img className="h-11 w-11 rounded-full object-cover" src={logo} alt="" />
           <span className="text-lg font-extrabold tracking-[0.12em]">
@@ -33,7 +33,7 @@ const Navbar = ({ products }: NavbarProps) => {
           </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="lg:ml-auto">
+        <nav aria-label="Navigasi utama" className="lg:ml-auto">
           <ul className="m-0 flex list-none flex-wrap justify-center gap-1 p-0 sm:gap-2">
             {links.map((link) => (
               <li key={link.id}>
@@ -60,8 +60,8 @@ const Navbar = ({ products }: NavbarProps) => {
           <Link
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-white text-brand-forest transition hover:border-brand-forest-hover hover:bg-brand-forest-hover hover:text-brand-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
             to={adminHref}
-            aria-label="Masuk Admin"
-            title="Masuk Admin"
+            aria-label="Masuk Pengelola"
+            title="Masuk Pengelola"
           >
             <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none">
               <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.7" />

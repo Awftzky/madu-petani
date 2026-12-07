@@ -54,7 +54,7 @@ export function addProductImages(productList: Product[]): Product[] {
 export function formatPrice(price: number | null | undefined): string {
   return typeof price === "number"
     ? `Rp${new Intl.NumberFormat("id-ID").format(price)}`
-    : "TBD";
+    : "Belum tersedia";
 }
 
 export function getProductsSortedByPrice(productList: Product[]): Product[] {

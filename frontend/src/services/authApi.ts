@@ -18,6 +18,27 @@ interface ApiErrorResponse {
   message?: string | string[];
 }
 
+function translateAuthError(status: number, message?: string): string {
+  if (status === 401) return "Nama pengguna atau kata sandi salah.";
+  if (status === 409) return "Akun pengelola sudah dibuat. Silakan masuk.";
+  if (message === "Password must be 72 bytes or fewer") {
+    return "Kata sandi terlalu panjang. Gunakan kata sandi yang lebih pendek.";
+  }
+  if (message?.startsWith("username must match ")) {
+    return "Nama pengguna hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung.";
+  }
+  const length = /^(username|password) must be (longer|shorter) than or equal to (\d+) characters$/.exec(message ?? "");
+  if (length) {
+    const field = length[1] === "username" ? "Nama pengguna" : "Kata sandi";
+    const limit = length[2] === "longer" ? "minimal" : "maksimal";
+    return `${field} harus ${limit} ${length[3]} karakter.`;
+  }
+  if (message === "username must be a string" || message === "password must be a string") {
+    return "Nama pengguna dan kata sandi harus berupa teks.";
+  }
+  return "Permintaan belum berhasil. Silakan coba lagi.";
+}
+
 async function readResponse<T>(response: Response): Promise<T> {
   const body: unknown = await response.json().catch(() => ({}));
 
@@ -26,7 +47,7 @@ async function readResponse<T>(response: Response): Promise<T> {
     const message = Array.isArray(errorBody.message)
       ? errorBody.message[0]
       : errorBody.message;
-    throw new Error(message || "Permintaan belum berhasil. Silakan coba lagi.");
+    throw new Error(translateAuthError(response.status, message));
   }
 
   return body as T;

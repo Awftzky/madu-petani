@@ -59,12 +59,12 @@ const ProductScreen = () => {
         </p>
       </section>
 
-      <section aria-label="Filter produk">
+      <section aria-label="Penyaringan produk">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div
             className="flex max-w-full gap-2 overflow-x-auto pb-1"
             role="group"
-            aria-label="Filter kategori produk"
+            aria-label="Saring produk menurut kategori"
           >
             {categories.map((category) => {
               const isSelected = selectedCategory === category;

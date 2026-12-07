@@ -69,6 +69,7 @@ export interface CompanyProfile {
   values: string;
   addressText: string;
   operatingHours: string;
+  trustSectionTitle: string;
   trustPillars: TrustPillar[];
   testimonials: Testimonial[];
 }

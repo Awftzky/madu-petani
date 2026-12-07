@@ -1,8 +1,6 @@
-import { useEffect } from "react";
 import {
   Navigate,
   Outlet,
-  useLocation,
   type RouteObject,
 } from "react-router";
 import AnnouncementBar from "../components/layout/AnnouncementBar";
@@ -11,14 +9,10 @@ import SiteFooter from "../components/layout/SiteFooter";
 import { ProductsProvider, useProducts } from "../providers/ProductsProvider";
 import HomeScreen from "../page/HomeScreen";
 import { isAdminAuthenticated } from "../services/authApi";
+import RouteMotion from "./RouteMotion";
 
 function PublicLayout() {
   const { products, requestStatus, loadProducts } = useProducts();
-  const location = useLocation();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname, location.search]);
 
   return (
     <div className="min-h-screen bg-brand-cream text-brand-ink">
@@ -70,6 +64,12 @@ function ProtectedAdminLayout() {
 
 const routes: RouteObject[] = [
   {
+    errorElement: (
+      <main>
+        <h2>Terjadi kesalahan</h2>
+        <p>Halaman tidak dapat ditampilkan. Silakan muat ulang dan coba lagi.</p>
+      </main>
+    ),
     hydrateFallbackElement: (
       <p className="p-5 text-brand-forest" role="status">
         Memuat halaman...
@@ -77,7 +77,7 @@ const routes: RouteObject[] = [
     ),
     element: (
       <ProductsProvider>
-        <Outlet />
+        <RouteMotion />
       </ProductsProvider>
     ),
     children: [

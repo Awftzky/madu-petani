@@ -21,10 +21,10 @@ describe("formatPrice", () => {
     expect(result).toBe("Rp0");
   });
 
-  it.each([null, undefined])("shows TBD for a price of %s", (price) => {
+  it.each([null, undefined])("shows the Indonesian placeholder for a price of %s", (price) => {
     const result = formatPrice(price);
 
-    expect(result).toBe("TBD");
+    expect(result).toBe("Belum tersedia");
   });
 });
 

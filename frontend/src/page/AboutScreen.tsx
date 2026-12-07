@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { displayText } from "../data/displayText";
 import { getCompanyProfile } from "../services/companyApi";
 import type { CompanyProfile } from "../types";
 
@@ -35,10 +36,10 @@ const AboutScreen = () => {
             Tentang {brandName}
           </p>
           <h1 className="m-0 max-w-4xl font-display text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-            {company.aboutTitle || brandName}
+            {displayText(company.aboutTitle || brandName)}
           </h1>
           <p className="mb-0 mt-5 max-w-2xl text-base leading-8 text-brand-white/80 sm:text-lg">
-            {company.brandOverview || company.heroSubtitle || "TBD"}
+            {displayText(company.brandOverview || company.heroSubtitle)}
           </p>
         </div>
       </header>
@@ -54,13 +55,13 @@ const AboutScreen = () => {
           </figure>
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-amber">
-              Asal madu &amp; kemitraan petani
+              Asal madu dan cerita usaha
             </p>
             <h2 className="m-0 font-display text-3xl font-bold text-brand-ink sm:text-4xl">
               Cerita kami
             </h2>
             <p className="mb-0 mt-5 whitespace-pre-line leading-8 text-brand-muted">
-              {company.brandStory || "TBD"}
+              {displayText(company.brandStory)}
             </p>
           </div>
         </div>
@@ -73,7 +74,7 @@ const AboutScreen = () => {
           </p>
           <h2 className="m-0 font-display text-2xl font-bold text-brand-ink">Visi</h2>
           <p className="mb-0 mt-4 whitespace-pre-line leading-7 text-brand-muted">
-            {company.vision || "TBD"}
+            {displayText(company.vision)}
           </p>
         </article>
         <article className="rounded-2xl border border-brand-border bg-brand-white p-6 sm:p-8">
@@ -82,7 +83,7 @@ const AboutScreen = () => {
           </p>
           <h2 className="m-0 font-display text-2xl font-bold text-brand-ink">Nilai-Nilai</h2>
           <p className="mb-0 mt-4 whitespace-pre-line leading-7 text-brand-muted">
-            {company.values || "TBD"}
+            {displayText(company.values)}
           </p>
         </article>
       </section>
@@ -90,7 +91,7 @@ const AboutScreen = () => {
       <section className="bg-brand-forest text-brand-white">
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
-            Kualitas dan kemurnian
+            Cara kami bekerja
           </p>
           <h2 className="mb-8 mt-0 max-w-2xl font-display text-3xl font-bold sm:text-4xl">
             Prinsip yang kami jaga
@@ -104,9 +105,9 @@ const AboutScreen = () => {
                 <span className="mb-5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-gold font-bold text-brand-ink" aria-hidden="true">
                   0{index + 1}
                 </span>
-                <h3 className="m-0 font-display text-xl font-bold">{pillar.title}</h3>
+                <h3 className="m-0 font-display text-xl font-bold">{displayText(pillar.title)}</h3>
                 <p className="mb-0 mt-3 text-sm leading-6 text-brand-white/75">
-                  {pillar.description || "TBD"}
+                  {displayText(pillar.description)}
                 </p>
               </article>
             ))}
@@ -127,13 +128,13 @@ const AboutScreen = () => {
               <div>
                 <dt className="text-sm font-semibold text-brand-muted">Alamat usaha</dt>
                 <dd className="mb-0 mt-1 whitespace-pre-line font-medium leading-7 text-brand-ink">
-                  {company.addressText || "TBD"}
+                  {displayText(company.addressText)}
                 </dd>
               </div>
               <div>
                 <dt className="text-sm font-semibold text-brand-muted">Jam operasional</dt>
                 <dd className="mb-0 mt-1 whitespace-pre-line font-medium leading-7 text-brand-ink">
-                  {company.operatingHours || "TBD"}
+                  {displayText(company.operatingHours)}
                 </dd>
               </div>
             </dl>
