@@ -1,6 +1,12 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { clearAdminToken, getCurrentAdmin } from "../services/authApi";
+import {
+  deleteConfirmedProduct,
+  maxProductNumber,
+  saveConfirmedProduct,
+  suggestProductDraft,
+} from "../services/adminProductsApi";
 import { addProductImages, formatPrice } from "../data/products";
 import {
   createProduct,
@@ -133,7 +139,16 @@ const AdminDashboardScreen = () => {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [productForm, setProductForm] = useState<ProductFormValues>(emptyProductForm);
   const [productMessage, setProductMessage] = useState("");
+  const [productNotes, setProductNotes] = useState("");
+  const [draftNotice, setDraftNotice] = useState<AdminNotice | null>(null);
+  const [draftApplied, setDraftApplied] = useState(false);
+  const [draftLoading, setDraftLoading] = useState(false);
+  const draftRequest = useRef<AbortController | null>(null);
+  const pendingBackendId = useRef<number | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState<Product | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState("");
   const [companyForm, setCompanyForm] = useState<CompanyFormValues>(emptyCompanyForm);
   const [companyMessage, setCompanyMessage] = useState("");
   const [notice, setNotice] = useState<AdminNotice | null>(null);
@@ -149,6 +164,7 @@ const AdminDashboardScreen = () => {
 
   useEffect(() => {
     document.title = "Kelola Toko | MADU PETANI";
+    return () => draftRequest.current?.abort();
   }, []);
 
   useEffect(() => {
@@ -195,6 +211,10 @@ const AdminDashboardScreen = () => {
   }, []);
 
   const openProductForm = (product: Product | null = null) => {
+    pendingBackendId.current = product?.backendId ?? null;
+    setProductNotes("");
+    setDraftNotice(null);
+    setDraftApplied(false);
     setEditingProductId(product?.id ?? null);
     setProductForm(
       product
@@ -216,6 +236,58 @@ const AdminDashboardScreen = () => {
     setProductMessage("");
     setNotice(null);
     setProductFormOpen(true);
+  };
+
+  const closeProductForm = () => {
+    draftRequest.current?.abort();
+    draftRequest.current = null;
+    setDraftLoading(false);
+    setProductFormOpen(false);
+  };
+
+  const handleProductDraft = async () => {
+    if (draftRequest.current || savingProduct) return;
+    const notes = productNotes.trim();
+    if (notes.length < 3 || notes.length > 500) {
+      setDraftNotice({ type: "error", text: "Isi catatan produk dengan 3 sampai 500 karakter." });
+      return;
+    }
+
+    const controller = new AbortController();
+    draftRequest.current = controller;
+    setDraftLoading(true);
+    setDraftNotice(null);
+    try {
+      const draft = await suggestProductDraft(notes, controller.signal);
+      if (controller.signal.aborted) return;
+
+      const category = !productForm.category ? draft.category : null;
+      const sizeMl = !productForm.sizeMl && draft.sizeMl !== null ? String(draft.sizeMl) : "";
+      const price = !productForm.price && draft.priceRupiah !== null ? String(draft.priceRupiah) : "";
+      if (!category && !sizeMl && !price) {
+        setDraftNotice({ type: "success", text: "Belum ada saran untuk kolom kosong. Anda dapat melanjutkan secara manual." });
+        return;
+      }
+
+      setProductForm((current) => ({
+        ...current,
+        category: current.category || category || "",
+        sizeMl: current.sizeMl || sizeMl,
+        price: current.price || price,
+      }));
+      setDraftApplied(true);
+      setDraftNotice({ type: "success", text: "Draf terisi. Tinjau kembali isian sebelum menekan Simpan Produk." });
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        const text = error instanceof Error ? error.message : "Draf belum dapat dibuat. Coba lagi.";
+        setDraftNotice({ type: "error", text });
+      }
+    } finally {
+      if (draftRequest.current === controller) {
+        draftRequest.current = null;
+        setDraftLoading(false);
+      }
+    }
   };
 
   const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -258,11 +330,14 @@ const AdminDashboardScreen = () => {
     }));
   };
 
-  const handleProductSave = (event: FormEvent<HTMLFormElement>) => {
+  const handleProductSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (savingProduct || draftRequest.current) return;
     const name = productForm.name.trim();
     const sizeMl = productForm.sizeMl === "" ? null : Number(productForm.sizeMl);
     const price = productForm.price === "" ? null : Number(productForm.price);
+    const backendId = pendingBackendId.current;
+    const useProductApi = draftApplied || backendId !== null;
 
     if (!name) {
       setProductMessage("Nama madu perlu diisi.");
@@ -280,6 +355,18 @@ const AdminDashboardScreen = () => {
       setProductMessage("Harga harus berupa angka bulat 0 atau lebih.");
       return;
     }
+    if (useProductApi && name.length < 3) {
+      setProductMessage("Nama madu harus terdiri dari minimal 3 karakter.");
+      return;
+    }
+    if (useProductApi && sizeMl !== null && sizeMl > maxProductNumber) {
+      setProductMessage("Ukuran terlalu besar. Periksa kembali jumlah dalam mililiter.");
+      return;
+    }
+    if (useProductApi && price !== null && (price < 1 || price > maxProductNumber)) {
+      setProductMessage("Masukkan harga yang valid mulai dari Rp1, atau kosongkan kolom harga.");
+      return;
+    }
 
     const productData: ProductInput = {
       name,
@@ -295,7 +382,21 @@ const AdminDashboardScreen = () => {
       imageAlt: name,
     };
 
+    setProductMessage("");
+    setSavingProduct(true);
+    let serverSaved = false;
     try {
+      if (useProductApi) {
+        const id = await saveConfirmedProduct({
+          name,
+          category: productForm.category === "TBD" ? null : productForm.category,
+          sizeMl,
+          priceRupiah: price,
+        }, backendId);
+        pendingBackendId.current = id;
+        productData.backendId = id;
+        serverSaved = true;
+      }
       if (editingProductId) {
         const updatedProduct = updateProduct(editingProductId, productData);
         if (!updatedProduct) {
@@ -307,29 +408,50 @@ const AdminDashboardScreen = () => {
         createProduct(productData);
         setNotice({ type: "success", text: "Produk baru berhasil ditambahkan." });
       }
-      setProducts(addProductImages(getProducts()));
-      setProductFormOpen(false);
+      closeProductForm();
       setEditingProductId(null);
-    } catch {
-      setProductMessage("Produk belum tersimpan. Periksa kembali isian lalu coba lagi.");
+    } catch (error) {
+      if (serverSaved) {
+        setProductMessage("Produk tersimpan di server, tetapi daftar di perangkat ini belum diperbarui. Coba simpan lagi.");
+      } else {
+        setProductMessage(useProductApi && error instanceof Error
+          ? error.message
+          : "Produk belum tersimpan. Periksa kembali isian lalu coba lagi.");
+      }
+    } finally {
+      setSavingProduct(false);
     }
   };
 
-  const handleProductDelete = () => {
-    if (!deleteCandidate) return;
+  const handleProductDelete = async () => {
+    if (!deleteCandidate || deletingProduct) return;
 
+    setDeleteMessage("");
+    setDeletingProduct(true);
+    let serverDeleted = false;
     try {
+      if (deleteCandidate.backendId !== undefined) {
+        await deleteConfirmedProduct(deleteCandidate.backendId);
+        serverDeleted = true;
+      }
       const deleted = deleteProduct(deleteCandidate.id);
       if (!deleted) {
         setNotice({ type: "error", text: "Produk ini sudah tidak ada di daftar toko." });
         setDeleteCandidate(null);
         return;
       }
-      setProducts(addProductImages(getProducts()));
       setNotice({ type: "success", text: "Produk berhasil dihapus dari daftar toko." });
       setDeleteCandidate(null);
-    } catch {
-      setNotice({ type: "error", text: "Produk belum dapat dihapus. Silakan coba lagi." });
+    } catch (error) {
+      if (serverDeleted) {
+        setDeleteMessage("Produk sudah dihapus dari server, tetapi masih ada di daftar perangkat ini. Coba hapus lagi.");
+      } else {
+        setDeleteMessage(deleteCandidate.backendId !== undefined && error instanceof Error
+          ? error.message
+          : "Produk belum dapat dihapus. Silakan coba lagi.");
+      }
+    } finally {
+      setDeletingProduct(false);
     }
   };
 
@@ -546,7 +668,10 @@ const AdminDashboardScreen = () => {
                               className="rounded-full border border-red-200 px-3 py-2 font-semibold text-red-800 hover:bg-red-50"
                               type="button"
                               aria-label={`Hapus ${product.name}`}
-                              onClick={() => setDeleteCandidate(product)}
+                              onClick={() => {
+                                setDeleteMessage("");
+                                setDeleteCandidate(product);
+                              }}
                             >
                               Hapus
                             </button>
@@ -823,13 +948,51 @@ const AdminDashboardScreen = () => {
               <button
                 className="rounded-full px-3 py-2 font-semibold text-brand-muted hover:bg-brand-cream hover:text-brand-ink"
                 type="button"
-                onClick={() => setProductFormOpen(false)}
+                disabled={savingProduct}
+                onClick={closeProductForm}
               >
                 Tutup
               </button>
             </div>
 
             <form className="space-y-4" noValidate onSubmit={handleProductSave}>
+              {!editingProductId && (
+                <div className="rounded-2xl border border-brand-border bg-brand-cream p-4">
+                  <label className="block font-semibold" htmlFor="product-ai-notes">
+                    Catatan Produk
+                  </label>
+                  <p id="product-ai-help" className="mb-2 mt-1 text-sm text-brand-muted">
+                    Opsional. Tulis kategori, ukuran, atau harga yang sudah diketahui untuk mengisi kolom kosong.
+                    Hindari memasukkan data pribadi.
+                  </p>
+                  <textarea
+                    className={inputClassName}
+                    id="product-ai-notes"
+                    rows={3}
+                    maxLength={500}
+                    aria-describedby="product-ai-help"
+                    value={productNotes}
+                    disabled={draftLoading || savingProduct}
+                    onChange={(event) => setProductNotes(event.target.value)}
+                  />
+                  <button
+                    className="mt-3 rounded-full bg-brand-forest px-4 py-2 text-sm font-semibold text-brand-white hover:bg-brand-forest-hover disabled:opacity-60"
+                    type="button"
+                    disabled={draftLoading || savingProduct}
+                    onClick={handleProductDraft}
+                  >
+                    {draftLoading ? "Sedang membuat draf…" : "Isi Draf dengan AI"}
+                  </button>
+                  <div role="status">
+                    {draftNotice && (
+                      <p className={`mb-0 mt-3 text-sm ${draftNotice.type === "error" ? "text-red-800" : "text-brand-forest"}`}>
+                        {draftNotice.text}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <p className="m-0">
                   <label className="block font-semibold" htmlFor="product-name">
@@ -839,6 +1002,7 @@ const AdminDashboardScreen = () => {
                     className={inputClassName}
                     id="product-name"
                     value={productForm.name}
+                    disabled={savingProduct}
                     required
                     onChange={(event) => setProductForm({ ...productForm, name: event.target.value })}
                   />
@@ -851,6 +1015,7 @@ const AdminDashboardScreen = () => {
                     className={inputClassName}
                     id="product-category"
                     value={productForm.category}
+                    disabled={draftLoading || savingProduct}
                     required
                     onChange={handleProductCategoryChange}
                   >
@@ -867,6 +1032,7 @@ const AdminDashboardScreen = () => {
                     className={inputClassName}
                     id="product-nectar"
                     value={productForm.nectarType}
+                    disabled={savingProduct}
                     onChange={(event) => setProductForm({ ...productForm, nectarType: event.target.value })}
                   />
                 </p>
@@ -878,6 +1044,7 @@ const AdminDashboardScreen = () => {
                     className={inputClassName}
                     id="product-origin"
                     value={productForm.origin}
+                    disabled={savingProduct}
                     onChange={(event) => setProductForm({ ...productForm, origin: event.target.value })}
                   />
                 </p>
@@ -892,6 +1059,7 @@ const AdminDashboardScreen = () => {
                     min="1"
                     step="1"
                     value={productForm.sizeMl}
+                    disabled={draftLoading || savingProduct}
                     onChange={(event) => setProductForm({ ...productForm, sizeMl: event.target.value })}
                   />
                 </p>
@@ -906,6 +1074,7 @@ const AdminDashboardScreen = () => {
                     min="0"
                     step="1"
                     value={productForm.price}
+                    disabled={draftLoading || savingProduct}
                     onChange={(event) => setProductForm({ ...productForm, price: event.target.value })}
                   />
                 </p>
@@ -920,6 +1089,7 @@ const AdminDashboardScreen = () => {
                   id="product-description"
                   rows={4}
                   value={productForm.description}
+                  disabled={savingProduct}
                   onChange={(event) => setProductForm({ ...productForm, description: event.target.value })}
                 />
               </p>
@@ -931,6 +1101,7 @@ const AdminDashboardScreen = () => {
                   type="file"
                   accept="image/*"
                   aria-describedby="product-photo-help"
+                  disabled={savingProduct}
                   onChange={handlePhotoChange}
                 />
                 <label
@@ -952,6 +1123,7 @@ const AdminDashboardScreen = () => {
                     <button
                       className="text-sm font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4"
                       type="button"
+                      disabled={savingProduct}
                       onClick={() => setProductForm({ ...productForm, image: null })}
                     >
                       Hapus foto
@@ -972,15 +1144,17 @@ const AdminDashboardScreen = () => {
                 <button
                   className="rounded-full border border-brand-border px-5 py-3 font-semibold text-brand-ink hover:bg-brand-cream"
                   type="button"
-                  onClick={() => setProductFormOpen(false)}
+                  disabled={savingProduct}
+                  onClick={closeProductForm}
                 >
                   Batal
                 </button>
                 <button
-                  className="rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover"
+                  className="rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover disabled:opacity-60"
                   type="submit"
+                  disabled={draftLoading || savingProduct}
                 >
-                  Simpan Produk
+                  {savingProduct ? "Sedang menyimpan…" : "Simpan Produk"}
                 </button>
               </div>
             </form>
@@ -1002,20 +1176,23 @@ const AdminDashboardScreen = () => {
             <p className="mb-0 mt-3 leading-7 text-brand-muted">
               Produk “{deleteCandidate.name}” akan dihapus dari daftar toko.
             </p>
+            {deleteMessage && <p className="mb-0 mt-3 text-sm text-red-800" role="alert">{deleteMessage}</p>}
             <div className="mt-6 flex justify-end gap-3">
               <button
                 className="rounded-full border border-brand-border px-5 py-3 font-semibold text-brand-ink hover:bg-brand-cream"
                 type="button"
+                disabled={deletingProduct}
                 onClick={() => setDeleteCandidate(null)}
               >
                 Batal
               </button>
               <button
-                className="rounded-full bg-red-700 px-5 py-3 font-bold text-white hover:bg-red-800"
+                className="rounded-full bg-red-700 px-5 py-3 font-bold text-white hover:bg-red-800 disabled:opacity-60"
                 type="button"
+                disabled={deletingProduct}
                 onClick={handleProductDelete}
               >
-                Ya, Hapus
+                {deletingProduct ? "Sedang menghapus…" : "Ya, Hapus"}
               </button>
             </div>
           </section>

@@ -78,6 +78,8 @@ Before the first migration, set `DATABASE_URL` in `backend/.env` to the PostgreS
 
 The first visit to `/admin/login` offers a one-time admin account setup. After that account is created, use the same page to sign in. Admin login returns a JWT, and product create, update, and delete API requests require it in `Authorization: Bearer <token>`; public product reads remain available without a token.
 
+For the optional **Isi Draf dengan AI** button in the admin's new product form, set `GROQ_API_TOKEN` in `backend/.env` and restart the backend. The owner-only `POST /ai/product-draft` extracts category, size, and price from product notes. Review or edit the suggestions, then select **Simpan Produk** to save them. The manual form still works with the AI feature disabled. See [the assignment design](docs/tugas-13-rancangan.md).
+
 ### 2. Start the Frontend Application (React + Vite)
 ```bash
 cd frontend

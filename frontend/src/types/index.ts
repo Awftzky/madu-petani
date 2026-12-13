@@ -8,6 +8,7 @@ export interface ProductVariant {
 
 export interface ProductInput {
   id?: string;
+  backendId?: number;
   name?: string;
   category?: ProductCategory | null;
   nectarType?: string | null;
