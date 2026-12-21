@@ -1,34 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router";
 import ProductGrid from "../components/products/ProductGrid";
 import { displayText } from "../data/displayText";
 import { useProducts } from "../providers/ProductsProvider";
-import { getCompanyProfile } from "../services/companyApi";
-import type { CompanyProfile } from "../types";
+import { useCompany } from "../providers/CompanyProvider";
 
 const HomeScreen = () => {
-  const { products } = useProducts();
-  const [company, setCompany] = useState<CompanyProfile>(() => getCompanyProfile());
+  const { products, requestStatus, loadProducts } = useProducts();
+  const { company } = useCompany();
 
-  useEffect(() => {
-    const refreshCompany = () => setCompany(getCompanyProfile());
-    const refreshFromStorage = (event: StorageEvent) => {
-      if (event.key === "madu-petani-company-profile" || event.key === null) {
-        refreshCompany();
-      }
-    };
-
-    window.addEventListener("company-profile-updated", refreshCompany);
-    window.addEventListener("storage", refreshFromStorage);
-    return () => {
-      window.removeEventListener("company-profile-updated", refreshCompany);
-      window.removeEventListener("storage", refreshFromStorage);
-    };
-  }, []);
 
   useEffect(() => {
     document.title = "Beranda | MADU PETANI";
   }, []);
+
+  if (!company) return null;
 
   const selectedFeatured = products.filter((product) => product.isFeatured);
   const featuredProducts = (
@@ -114,7 +100,14 @@ const HomeScreen = () => {
             Lihat semua produk <span aria-hidden="true">↗</span>
           </Link>
         </div>
-        {featuredProducts.length > 0 ? (
+        {requestStatus === "error" ? (
+          <p className="rounded-2xl bg-brand-white p-6 text-brand-muted" role="alert">
+            Katalog belum dapat dimuat.{" "}
+            <button type="button" className="font-semibold underline" onClick={() => void loadProducts()}>Coba Lagi</button>
+          </p>
+        ) : requestStatus === "loading" ? (
+          <p className="rounded-2xl bg-brand-white p-6 text-brand-muted" role="status">Memuat katalog…</p>
+        ) : featuredProducts.length > 0 ? (
           <ProductGrid products={featuredProducts} />
         ) : (
           <p className="rounded-2xl bg-brand-white p-6 text-brand-muted">

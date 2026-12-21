@@ -1,28 +1,22 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
+import ConfirmationDialog from "../components/ui/ConfirmationDialog";
 import { clearAdminToken, getCurrentAdmin } from "../services/authApi";
 import {
   deleteConfirmedProduct,
   maxProductNumber,
   saveConfirmedProduct,
   suggestProductDraft,
+  uploadPhoto,
 } from "../services/adminProductsApi";
-import { addProductImages, formatPrice } from "../data/products";
-import {
-  createProduct,
-  deleteProduct,
-  getProducts,
-  updateProduct,
-} from "../services/productsApi";
-import {
-  getCompanyProfile,
-  updateCompanyProfile,
-} from "../services/companyApi";
+import { formatPrice, resolveProductImage } from "../data/products";
+import { useProducts } from "../providers/ProductsProvider";
+import { useCompany } from "../providers/CompanyProvider";
+import { updateCompanyProfile } from "../services/companyApi";
 import type {
   CompanyProfile,
   Product,
   ProductCategory,
-  ProductInput,
   TrustPillar,
 } from "../types";
 
@@ -45,6 +39,7 @@ interface CompanyFormValues {
   heroSubtitle: string;
   brandOverview: string;
   aboutTitle: string;
+  aboutImageAlt: string;
   brandStory: string;
   vision: string;
   values: string;
@@ -78,6 +73,7 @@ const emptyCompanyForm: CompanyFormValues = {
   heroSubtitle: "",
   brandOverview: "",
   aboutTitle: "",
+  aboutImageAlt: "",
   brandStory: "",
   vision: "",
   values: "",
@@ -102,6 +98,7 @@ function companyToForm(profile: CompanyProfile): CompanyFormValues {
     heroSubtitle: formValue(profile.heroSubtitle),
     brandOverview: formValue(profile.brandOverview),
     aboutTitle: formValue(profile.aboutTitle),
+    aboutImageAlt: formValue(profile.aboutImageAlt),
     brandStory: formValue(profile.brandStory),
     vision: formValue(profile.vision),
     values: formValue(profile.values),
@@ -133,33 +130,42 @@ function productPrice(product: Product): string {
 const AdminDashboardScreen = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"products" | "company">("products");
-  const [products, setProducts] = useState<Product[]>([]);
-  const [productsLoading, setProductsLoading] = useState(true);
+  const { products, requestStatus: productsStatus, loadProducts } = useProducts();
   const [productFormOpen, setProductFormOpen] = useState(false);
+  const productDialog = useRef<HTMLDialogElement>(null);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [productForm, setProductForm] = useState<ProductFormValues>(emptyProductForm);
   const [productMessage, setProductMessage] = useState("");
   const [productNotes, setProductNotes] = useState("");
   const [draftNotice, setDraftNotice] = useState<AdminNotice | null>(null);
-  const [draftApplied, setDraftApplied] = useState(false);
   const [draftLoading, setDraftLoading] = useState(false);
   const draftRequest = useRef<AbortController | null>(null);
-  const pendingBackendId = useRef<number | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState<Product | null>(null);
+  const [confirmPhotoDelete, setConfirmPhotoDelete] = useState(false);
+  const productPhoto = useRef<HTMLInputElement>(null);
+  const addProductButton = useRef<HTMLButtonElement>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
   const [deleteMessage, setDeleteMessage] = useState("");
-  const [companyForm, setCompanyForm] = useState<CompanyFormValues>(emptyCompanyForm);
+  const { company, companyStatus, loadCompany, setCompany } = useCompany();
+  const [companyDraft, setCompanyDraft] = useState<CompanyFormValues | null>(null);
+  const [savingCompany, setSavingCompany] = useState(false);
+  const [aboutPhoto, setAboutPhoto] = useState<{ file: File; preview: string } | null>(null);
+  const companyForm = companyDraft ?? (company ? companyToForm(company) : emptyCompanyForm);
+
+  useEffect(() => {
+    if (aboutPhoto) return () => URL.revokeObjectURL(aboutPhoto.preview);
+  }, [aboutPhoto]);
   const [companyMessage, setCompanyMessage] = useState("");
   const [notice, setNotice] = useState<AdminNotice | null>(null);
 
   const updateTrustPillar = (index: number, field: keyof TrustPillar, value: string) => {
-    setCompanyForm((currentForm) => ({
-      ...currentForm,
-      trustPillars: currentForm.trustPillars.map((pillar, pillarIndex) =>
+    setCompanyDraft({
+      ...companyForm,
+      trustPillars: companyForm.trustPillars.map((pillar, pillarIndex) =>
         pillarIndex === index ? { ...pillar, [field]: value } : pillar,
       ),
-    }));
+    });
   };
 
   useEffect(() => {
@@ -180,41 +186,20 @@ const AdminDashboardScreen = () => {
     };
   }, [navigate]);
 
-  useEffect(() => {
-    const refreshProducts = () => {
-      try {
-        setProducts(addProductImages(getProducts()));
-        setProductsLoading(false);
-      } catch {
-        setProducts([]);
-        setProductsLoading(false);
-        setNotice({ type: "error", text: "Daftar produk belum dapat dibuka. Coba muat ulang halaman." });
-      }
-    };
-    const refreshCompany = () => {
-      try {
-        setCompanyForm(companyToForm(getCompanyProfile()));
-      } catch {
-        setCompanyMessage("Informasi toko belum dapat dibuka. Coba muat ulang halaman.");
-      }
-    };
-
-    refreshProducts();
-    refreshCompany();
-    window.addEventListener("products-updated", refreshProducts);
-    window.addEventListener("company-profile-updated", refreshCompany);
-
+  useLayoutEffect(() => {
+    const dialog = productDialog.current;
+    if (!productFormOpen || !dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
     return () => {
-      window.removeEventListener("products-updated", refreshProducts);
-      window.removeEventListener("company-profile-updated", refreshCompany);
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, []);
+  }, [productFormOpen]);
 
   const openProductForm = (product: Product | null = null) => {
-    pendingBackendId.current = product?.backendId ?? null;
     setProductNotes("");
     setDraftNotice(null);
-    setDraftApplied(false);
     setEditingProductId(product?.id ?? null);
     setProductForm(
       product
@@ -229,7 +214,7 @@ const AdminDashboardScreen = () => {
                 ? ""
                 : String(product.price ?? product.priceRupiah),
             description: product.description || product.shortDescription || "",
-            image: product.image || product.imageUrl || product.imagePath || null,
+            image: product.imagePath || null,
           }
         : emptyProductForm,
     );
@@ -275,7 +260,6 @@ const AdminDashboardScreen = () => {
         sizeMl: current.sizeMl || sizeMl,
         price: current.price || price,
       }));
-      setDraftApplied(true);
       setDraftNotice({ type: "success", text: "Draf terisi. Tinjau kembali isian sebelum menekan Simpan Produk." });
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -294,8 +278,8 @@ const AdminDashboardScreen = () => {
     const file = event.target.files?.[0];
 
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setProductMessage("Pilih foto dalam bentuk gambar.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setProductMessage("Pilih foto JPG, PNG, atau WebP.");
       event.target.value = "";
       return;
     }
@@ -330,14 +314,24 @@ const AdminDashboardScreen = () => {
     }));
   };
 
+  const handlePhotoDelete = () => {
+    setProductForm((current) => ({ ...current, image: null }));
+    if (productPhoto.current) productPhoto.current.value = "";
+    setConfirmPhotoDelete(false);
+    requestAnimationFrame(() => productPhoto.current?.focus({ preventScroll: true }));
+  };
+
   const handleProductSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (savingProduct || draftRequest.current) return;
     const name = productForm.name.trim();
     const sizeMl = productForm.sizeMl === "" ? null : Number(productForm.sizeMl);
     const price = productForm.price === "" ? null : Number(productForm.price);
-    const backendId = pendingBackendId.current;
-    const useProductApi = draftApplied || backendId !== null;
+    const backendId = products.find((product) => product.id === editingProductId)?.backendId ?? null;
+    if (editingProductId !== null && backendId === null) {
+      setProductMessage("Produk ini sudah tidak ada di daftar. Muat ulang halaman lalu coba lagi.");
+      return;
+    }
 
     if (!name) {
       setProductMessage("Nama madu perlu diisi.");
@@ -355,108 +349,83 @@ const AdminDashboardScreen = () => {
       setProductMessage("Harga harus berupa angka bulat 0 atau lebih.");
       return;
     }
-    if (useProductApi && name.length < 3) {
+    if (name.length < 3) {
       setProductMessage("Nama madu harus terdiri dari minimal 3 karakter.");
       return;
     }
-    if (useProductApi && sizeMl !== null && sizeMl > maxProductNumber) {
+    if (sizeMl !== null && sizeMl > maxProductNumber) {
       setProductMessage("Ukuran terlalu besar. Periksa kembali jumlah dalam mililiter.");
       return;
     }
-    if (useProductApi && price !== null && (price < 1 || price > maxProductNumber)) {
-      setProductMessage("Masukkan harga yang valid mulai dari Rp1, atau kosongkan kolom harga.");
+    if (price !== null && price > maxProductNumber) {
+      setProductMessage("Masukkan harga yang valid mulai dari Rp0, atau kosongkan kolom harga.");
       return;
     }
 
-    const productData: ProductInput = {
-      name,
-      category: productForm.category,
-      nectarType: productForm.nectarType.trim() || null,
-      origin: productForm.origin.trim() || null,
-      sizeMl,
-      size: sizeMl === null ? "TBD" : `${sizeMl} ml`,
-      price,
-      description: productForm.description.trim() || null,
-      shortDescription: productForm.description.trim() || null,
-      image: productForm.image || null,
-      imageAlt: name,
-    };
-
     setProductMessage("");
     setSavingProduct(true);
-    let serverSaved = false;
     try {
-      if (useProductApi) {
-        const id = await saveConfirmedProduct({
-          name,
-          category: productForm.category === "TBD" ? null : productForm.category,
-          sizeMl,
-          priceRupiah: price,
-        }, backendId);
-        pendingBackendId.current = id;
-        productData.backendId = id;
-        serverSaved = true;
-      }
-      if (editingProductId) {
-        const updatedProduct = updateProduct(editingProductId, productData);
-        if (!updatedProduct) {
-          setProductMessage("Produk ini sudah tidak ada di daftar. Muat ulang halaman lalu coba lagi.");
-          return;
-        }
-        setNotice({ type: "success", text: "Perubahan produk berhasil disimpan." });
-      } else {
-        createProduct(productData);
-        setNotice({ type: "success", text: "Produk baru berhasil ditambahkan." });
-      }
+      const imagePath = productForm.image?.startsWith("data:")
+        ? await uploadPhoto(productForm.image)
+        : productForm.image;
+      await saveConfirmedProduct({
+        name,
+        category: productForm.category === "TBD" ? null : productForm.category,
+        nectarType: productForm.nectarType.trim() || null,
+        origin: productForm.origin.trim() || null,
+        sizeMl,
+        priceRupiah: price,
+        description: productForm.description.trim() || null,
+        imagePath,
+        imageAlt: name,
+      }, backendId);
+      setNotice({
+        type: "success",
+        text: editingProductId ? "Perubahan produk berhasil disimpan." : "Produk baru berhasil ditambahkan.",
+      });
       closeProductForm();
       setEditingProductId(null);
+      void loadProducts();
     } catch (error) {
-      if (serverSaved) {
-        setProductMessage("Produk tersimpan di server, tetapi daftar di perangkat ini belum diperbarui. Coba simpan lagi.");
-      } else {
-        setProductMessage(useProductApi && error instanceof Error
-          ? error.message
-          : "Produk belum tersimpan. Periksa kembali isian lalu coba lagi.");
-      }
+      setProductMessage(error instanceof Error ? error.message : "Produk belum tersimpan. Silakan coba lagi.");
     } finally {
       setSavingProduct(false);
     }
   };
 
   const handleProductDelete = async () => {
-    if (!deleteCandidate || deletingProduct) return;
+    if (deleteCandidate?.backendId === undefined || deletingProduct) return;
 
     setDeleteMessage("");
     setDeletingProduct(true);
-    let serverDeleted = false;
     try {
-      if (deleteCandidate.backendId !== undefined) {
-        await deleteConfirmedProduct(deleteCandidate.backendId);
-        serverDeleted = true;
-      }
-      const deleted = deleteProduct(deleteCandidate.id);
-      if (!deleted) {
-        setNotice({ type: "error", text: "Produk ini sudah tidak ada di daftar toko." });
-        setDeleteCandidate(null);
-        return;
-      }
+      await deleteConfirmedProduct(deleteCandidate.backendId);
       setNotice({ type: "success", text: "Produk berhasil dihapus dari daftar toko." });
       setDeleteCandidate(null);
+      void loadProducts();
+      requestAnimationFrame(() => addProductButton.current?.focus({ preventScroll: true }));
     } catch (error) {
-      if (serverDeleted) {
-        setDeleteMessage("Produk sudah dihapus dari server, tetapi masih ada di daftar perangkat ini. Coba hapus lagi.");
-      } else {
-        setDeleteMessage(deleteCandidate.backendId !== undefined && error instanceof Error
-          ? error.message
-          : "Produk belum dapat dihapus. Silakan coba lagi.");
-      }
+      setDeleteMessage(error instanceof Error ? error.message : "Produk belum dapat dihapus. Silakan coba lagi.");
     } finally {
       setDeletingProduct(false);
     }
   };
 
-  const handleCompanySave = (event: FormEvent<HTMLFormElement>) => {
+  const handleAboutPhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 1024 * 1024) {
+      setCompanyMessage("Pilih foto JPG, PNG, atau WebP dengan ukuran paling besar 1 MB.");
+      return;
+    }
+    setAboutPhoto({ file, preview: URL.createObjectURL(file) });
+    setCompanyMessage("");
+  };
+
+  const handleCompanySave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (savingCompany || !company) return;
     const brandName = companyForm.brandName.trim();
     const trustSectionTitle = companyForm.trustSectionTitle.trim();
     const rawWhatsApp = companyForm.whatsappNumber.trim();
@@ -472,14 +441,16 @@ const AdminDashboardScreen = () => {
     }
     if (
       rawWhatsApp &&
-      (!/^[+()\d\s-]+$/.test(rawWhatsApp) || !/^628\d{7,}$/.test(whatsappNumber))
+      (!/^[+()\d\s-]+$/.test(rawWhatsApp) || !/^628\d{7,12}$/.test(whatsappNumber))
     ) {
       setCompanyMessage("Nomor WhatsApp perlu diawali 628, misalnya 6281234567890.");
       return;
     }
 
+    setSavingCompany(true);
     try {
-      updateCompanyProfile({
+      const aboutImageUrl = aboutPhoto ? await uploadPhoto(aboutPhoto.file) : undefined;
+      const saved = await updateCompanyProfile({
         brandName,
         announcementText: companyForm.announcementText.trim(),
         whatsappNumber: whatsappNumber || null,
@@ -487,6 +458,8 @@ const AdminDashboardScreen = () => {
         heroSubtitle: companyForm.heroSubtitle.trim() || "TBD",
         brandOverview: companyForm.brandOverview.trim() || "TBD",
         aboutTitle: companyForm.aboutTitle.trim() || "TBD",
+        aboutImageUrl,
+        aboutImageAlt: companyForm.aboutImageAlt.trim(),
         brandStory: companyForm.brandStory.trim() || "TBD",
         vision: companyForm.vision.trim() || "TBD",
         values: companyForm.values.trim() || "TBD",
@@ -498,10 +471,15 @@ const AdminDashboardScreen = () => {
         addressText: companyForm.addressText.trim() || "TBD",
         operatingHours: companyForm.operatingHours.trim() || "TBD",
       });
+      setCompany(saved);
+      setCompanyDraft(null);
+      setAboutPhoto(null);
       setCompanyMessage("");
       setNotice({ type: "success", text: "Perubahan informasi toko berhasil disimpan." });
-    } catch {
-      setCompanyMessage("Perubahan belum tersimpan. Silakan coba lagi.");
+    } catch (error) {
+      setCompanyMessage(error instanceof Error ? error.message : "Perubahan belum tersimpan. Silakan coba lagi.");
+    } finally {
+      setSavingCompany(false);
     }
   };
 
@@ -607,13 +585,19 @@ const AdminDashboardScreen = () => {
               <button
                 className="inline-flex items-center justify-center rounded-full bg-brand-gold px-5 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover"
                 type="button"
+                ref={addProductButton}
                 onClick={() => openProductForm()}
               >
                 Tambah Produk Baru
               </button>
             </div>
 
-            {productsLoading ? (
+            {productsStatus === "error" ? (
+              <p className="rounded-2xl bg-brand-white p-6 text-brand-muted">
+                Daftar produk belum dapat dimuat.{" "}
+                <button type="button" className="font-semibold underline" onClick={() => void loadProducts()}>Coba lagi</button>
+              </p>
+            ) : productsStatus === "loading" ? (
               <p className="rounded-2xl bg-brand-white p-6 text-brand-muted" role="status">
                 Menyiapkan daftar produk…
               </p>
@@ -668,7 +652,8 @@ const AdminDashboardScreen = () => {
                               className="rounded-full border border-red-200 px-3 py-2 font-semibold text-red-800 hover:bg-red-50"
                               type="button"
                               aria-label={`Hapus ${product.name}`}
-                              onClick={() => {
+                              onClick={(event) => {
+                                event.currentTarget.focus({ preventScroll: true });
                                 setDeleteMessage("");
                                 setDeleteCandidate(product);
                               }}
@@ -700,217 +685,260 @@ const AdminDashboardScreen = () => {
             </div>
 
             <form
-              className="space-y-6 rounded-2xl border border-brand-border bg-brand-white p-6 shadow-sm sm:p-8"
+              className="flex flex-col gap-6 rounded-2xl border border-brand-border bg-brand-white p-6 shadow-sm sm:p-8"
               noValidate
               onSubmit={handleCompanySave}
             >
-              <div className="grid gap-5 sm:grid-cols-2">
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-brand-name">
-                    Nama Merek
-                  </label>
-                  <input
-                    className={inputClassName}
-                    id="company-brand-name"
-                    value={companyForm.brandName}
-                    required
-                    onChange={(event) => setCompanyForm({ ...companyForm, brandName: event.target.value })}
-                  />
-                </p>
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-whatsapp">
-                    Nomor WhatsApp Pemesanan
-                  </label>
-                  <input
-                    className={inputClassName}
-                    id="company-whatsapp"
-                    type="tel"
-                    inputMode="numeric"
-                    placeholder="6281234567890"
-                    value={companyForm.whatsappNumber}
-                    onChange={(event) => setCompanyForm({ ...companyForm, whatsappNumber: event.target.value })}
-                    aria-describedby="company-whatsapp-help"
-                  />
-                  <span id="company-whatsapp-help" className="mt-2 block text-xs text-brand-muted">
-                    Tulis nomor dengan awalan 628.
-                  </span>
-                </p>
-              </div>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-about-title">
-                    Judul Tentang Kami
-                  </label>
-                  <input
-                    className={inputClassName}
-                    id="company-about-title"
-                    value={companyForm.aboutTitle}
-                    onChange={(event) => setCompanyForm({ ...companyForm, aboutTitle: event.target.value })}
-                  />
-                </p>
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-brand-overview">
-                    Ringkasan Merek
-                  </label>
-                  <textarea
-                    className={inputClassName}
-                    id="company-brand-overview"
-                    rows={3}
-                    value={companyForm.brandOverview}
-                    onChange={(event) => setCompanyForm({ ...companyForm, brandOverview: event.target.value })}
-                  />
-                </p>
-              </div>
-
-              <p className="m-0">
-                <label className="block font-semibold" htmlFor="company-announcement">
-                  Teks Pengumuman Atas
-                </label>
-                <input
-                  className={inputClassName}
-                  id="company-announcement"
-                  value={companyForm.announcementText}
-                  onChange={(event) => setCompanyForm({ ...companyForm, announcementText: event.target.value })}
-                />
-              </p>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-vision">
-                    Visi
-                  </label>
-                  <textarea
-                    className={inputClassName}
-                    id="company-vision"
-                    rows={4}
-                    value={companyForm.vision}
-                    onChange={(event) => setCompanyForm({ ...companyForm, vision: event.target.value })}
-                  />
-                </p>
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-values">
-                    Nilai-Nilai
-                  </label>
-                  <textarea
-                    className={inputClassName}
-                    id="company-values"
-                    rows={4}
-                    value={companyForm.values}
-                    onChange={(event) => setCompanyForm({ ...companyForm, values: event.target.value })}
-                  />
-                </p>
-              </div>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-hero-title">
-                    Judul Bagian Utama
-                  </label>
-                  <input
-                    className={inputClassName}
-                    id="company-hero-title"
-                    value={companyForm.heroTitle}
-                    onChange={(event) => setCompanyForm({ ...companyForm, heroTitle: event.target.value })}
-                  />
-                </p>
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-hero-subtitle">
-                    Subjudul Bagian Utama
-                  </label>
-                  <input
-                    className={inputClassName}
-                    id="company-hero-subtitle"
-                    value={companyForm.heroSubtitle}
-                    onChange={(event) => setCompanyForm({ ...companyForm, heroSubtitle: event.target.value })}
-                  />
-                </p>
-              </div>
-
-              <p className="m-0">
-                <label className="block font-semibold" htmlFor="company-story">
-                  Cerita Tentang Kami
-                </label>
-                <textarea
-                  className={inputClassName}
-                  id="company-story"
-                  rows={5}
-                  value={companyForm.brandStory}
-                  onChange={(event) => setCompanyForm({ ...companyForm, brandStory: event.target.value })}
-                />
-              </p>
-
-              <fieldset className="m-0 grid gap-4 border-0 p-0">
-                <legend className="font-semibold">Kenapa Memilih Madu Petani</legend>
-                <p className="m-0 text-sm text-brand-muted">
-                  Judul bagian tampil di Beranda. Isi keunggulan juga tampil di Tentang Kami.
-                </p>
-                <p className="m-0">
-                  <label className="block text-sm font-semibold" htmlFor="company-trust-section-title">
-                    Judul Bagian di Beranda
-                  </label>
-                  <input
-                    className={inputClassName}
-                    id="company-trust-section-title"
-                    value={companyForm.trustSectionTitle}
-                    required
-                    onChange={(event) => setCompanyForm({ ...companyForm, trustSectionTitle: event.target.value })}
-                  />
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {companyForm.trustPillars.map((pillar, index) => (
-                    <section key={index} className="rounded-2xl border border-brand-border bg-brand-cream p-4">
-                      <label className="block text-sm font-semibold" htmlFor={`company-pillar-title-${index}`}>
-                        Judul Keunggulan {index + 1}
-                      </label>
-                      <input
-                        className={inputClassName}
-                        id={`company-pillar-title-${index}`}
-                        value={pillar.title}
-                        onChange={(event) => updateTrustPillar(index, "title", event.target.value)}
-                      />
-                      <label className="mt-4 block text-sm font-semibold" htmlFor={`company-pillar-description-${index}`}>
-                        Keterangan Keunggulan {index + 1}
-                      </label>
-                      <textarea
-                        className={inputClassName}
-                        id={`company-pillar-description-${index}`}
-                        rows={3}
-                        value={pillar.description}
-                        onChange={(event) => updateTrustPillar(index, "description", event.target.value)}
-                      />
-                    </section>
-                  ))}
+              <fieldset className="m-0 grid w-full min-w-0 gap-5 border-0 p-0" disabled={savingCompany || companyStatus !== "success"}>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-brand-name">
+                      Nama Merek
+                    </label>
+                    <input
+                      className={inputClassName}
+                      id="company-brand-name"
+                      value={companyForm.brandName}
+                      required
+                      onChange={(event) => setCompanyDraft({ ...companyForm, brandName: event.target.value })}
+                    />
+                  </p>
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-whatsapp">
+                      Nomor WhatsApp Pemesanan
+                    </label>
+                    <input
+                      className={inputClassName}
+                      id="company-whatsapp"
+                      type="tel"
+                      inputMode="numeric"
+                      placeholder="6281234567890"
+                      value={companyForm.whatsappNumber}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, whatsappNumber: event.target.value })}
+                      aria-describedby="company-whatsapp-help"
+                    />
+                    <span id="company-whatsapp-help" className="mt-2 block text-xs text-brand-muted">
+                      Tulis nomor dengan awalan 628.
+                    </span>
+                  </p>
                 </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-about-title">
+                      Judul Tentang Kami
+                    </label>
+                    <input
+                      className={inputClassName}
+                      id="company-about-title"
+                      value={companyForm.aboutTitle}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, aboutTitle: event.target.value })}
+                    />
+                  </p>
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-brand-overview">
+                      Ringkasan Merek
+                    </label>
+                    <textarea
+                      className={inputClassName}
+                      id="company-brand-overview"
+                      rows={3}
+                      value={companyForm.brandOverview}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, brandOverview: event.target.value })}
+                    />
+                  </p>
+                </div>
+
+                <p className="m-0">
+                  <label className="block font-semibold" htmlFor="company-about-image">
+                    Gambar Utama Tentang Kami
+                  </label>
+                  <input
+                    className={inputClassName}
+                    id="company-about-image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-describedby="company-about-image-help"
+                    onChange={handleAboutPhotoChange}
+                  />
+                  <span id="company-about-image-help" className="mt-2 block text-xs text-brand-muted">
+                    JPG, PNG, atau WebP, maksimal 1 MB. Gambar juga tampil pada bagian cerita di Beranda.
+                  </span>
+                  {(aboutPhoto || company?.aboutImageUrl || company?.heroImageUrl) && (
+                    <img
+                      className="mt-3 aspect-[4/3] w-40 rounded-xl bg-brand-cream object-cover"
+                      src={aboutPhoto?.preview || company?.aboutImageUrl || company?.heroImageUrl}
+                      alt={companyForm.aboutImageAlt || "Pratinjau gambar Tentang Kami"}
+                    />
+                  )}
+                </p>
+                <p className="m-0">
+                  <label className="block font-semibold" htmlFor="company-about-image-alt">
+                    Deskripsi Gambar Tentang Kami
+                  </label>
+                  <input
+                    className={inputClassName}
+                    id="company-about-image-alt"
+                    maxLength={300}
+                    value={companyForm.aboutImageAlt}
+                    onChange={(event) => setCompanyDraft({ ...companyForm, aboutImageAlt: event.target.value })}
+                  />
+                </p>
+                <p className="m-0">
+                  <label className="block font-semibold" htmlFor="company-announcement">
+                    Teks Pengumuman Atas
+                  </label>
+                  <input
+                    className={inputClassName}
+                    id="company-announcement"
+                    value={companyForm.announcementText}
+                    onChange={(event) => setCompanyDraft({ ...companyForm, announcementText: event.target.value })}
+                  />
+                </p>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-vision">
+                      Visi
+                    </label>
+                    <textarea
+                      className={inputClassName}
+                      id="company-vision"
+                      rows={4}
+                      value={companyForm.vision}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, vision: event.target.value })}
+                    />
+                  </p>
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-values">
+                      Nilai-Nilai
+                    </label>
+                    <textarea
+                      className={inputClassName}
+                      id="company-values"
+                      rows={4}
+                      value={companyForm.values}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, values: event.target.value })}
+                    />
+                  </p>
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-hero-title">
+                      Judul Bagian Utama
+                    </label>
+                    <input
+                      className={inputClassName}
+                      id="company-hero-title"
+                      value={companyForm.heroTitle}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, heroTitle: event.target.value })}
+                    />
+                  </p>
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-hero-subtitle">
+                      Subjudul Bagian Utama
+                    </label>
+                    <input
+                      className={inputClassName}
+                      id="company-hero-subtitle"
+                      value={companyForm.heroSubtitle}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, heroSubtitle: event.target.value })}
+                    />
+                  </p>
+                </div>
+
+                <p className="m-0">
+                  <label className="block font-semibold" htmlFor="company-story">
+                    Cerita Tentang Kami
+                  </label>
+                  <textarea
+                    className={inputClassName}
+                    id="company-story"
+                    rows={5}
+                    value={companyForm.brandStory}
+                    onChange={(event) => setCompanyDraft({ ...companyForm, brandStory: event.target.value })}
+                  />
+                </p>
+
+                <fieldset className="m-0 grid gap-4 border-0 p-0">
+                  <legend className="font-semibold">Kenapa Memilih Madu Petani</legend>
+                  <p className="m-0 text-sm text-brand-muted">
+                    Judul bagian tampil di Beranda. Isi keunggulan juga tampil di Tentang Kami.
+                  </p>
+                  <p className="m-0">
+                    <label className="block text-sm font-semibold" htmlFor="company-trust-section-title">
+                      Judul Bagian di Beranda
+                    </label>
+                    <input
+                      className={inputClassName}
+                      id="company-trust-section-title"
+                      value={companyForm.trustSectionTitle}
+                      required
+                      onChange={(event) => setCompanyDraft({ ...companyForm, trustSectionTitle: event.target.value })}
+                    />
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {companyForm.trustPillars.map((pillar, index) => (
+                      <section key={index} className="rounded-2xl border border-brand-border bg-brand-cream p-4">
+                        <label className="block text-sm font-semibold" htmlFor={`company-pillar-title-${index}`}>
+                          Judul Keunggulan {index + 1}
+                        </label>
+                        <input
+                          className={inputClassName}
+                          id={`company-pillar-title-${index}`}
+                          value={pillar.title}
+                          onChange={(event) => updateTrustPillar(index, "title", event.target.value)}
+                        />
+                        <label className="mt-4 block text-sm font-semibold" htmlFor={`company-pillar-description-${index}`}>
+                          Keterangan Keunggulan {index + 1}
+                        </label>
+                        <textarea
+                          className={inputClassName}
+                          id={`company-pillar-description-${index}`}
+                          rows={3}
+                          value={pillar.description}
+                          onChange={(event) => updateTrustPillar(index, "description", event.target.value)}
+                        />
+                      </section>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-address">
+                      Alamat Usaha
+                    </label>
+                    <textarea
+                      className={inputClassName}
+                      id="company-address"
+                      rows={3}
+                      value={companyForm.addressText}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, addressText: event.target.value })}
+                    />
+                  </p>
+                  <p className="m-0">
+                    <label className="block font-semibold" htmlFor="company-hours">
+                      Jam Operasional
+                    </label>
+                    <textarea
+                      className={inputClassName}
+                      id="company-hours"
+                      rows={3}
+                      value={companyForm.operatingHours}
+                      onChange={(event) => setCompanyDraft({ ...companyForm, operatingHours: event.target.value })}
+                    />
+                  </p>
+                </div>
+
               </fieldset>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-address">
-                    Alamat Usaha
-                  </label>
-                  <textarea
-                    className={inputClassName}
-                    id="company-address"
-                    rows={3}
-                    value={companyForm.addressText}
-                    onChange={(event) => setCompanyForm({ ...companyForm, addressText: event.target.value })}
-                  />
+              {companyStatus === "error" && (
+                <p role="alert">
+                  Informasi toko belum dapat dimuat.{" "}
+                  <button type="button" className="font-semibold underline" onClick={() => void loadCompany()}>Coba lagi</button>
                 </p>
-                <p className="m-0">
-                  <label className="block font-semibold" htmlFor="company-hours">
-                    Jam Operasional
-                  </label>
-                  <textarea
-                    className={inputClassName}
-                    id="company-hours"
-                    rows={3}
-                    value={companyForm.operatingHours}
-                    onChange={(event) => setCompanyForm({ ...companyForm, operatingHours: event.target.value })}
-                  />
-                </p>
-              </div>
-
+              )}
               {companyMessage && (
                 <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
                   {companyMessage}
@@ -918,10 +946,11 @@ const AdminDashboardScreen = () => {
               )}
 
               <button
-                className="inline-flex rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover"
+                className="inline-flex self-start rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover"
                 type="submit"
+                disabled={savingCompany || companyStatus !== "success"}
               >
-                Simpan Perubahan
+                {savingCompany ? "Sedang menyimpan…" : "Simpan Perubahan"}
               </button>
             </form>
           </section>
@@ -929,12 +958,14 @@ const AdminDashboardScreen = () => {
       </main>
 
       {productFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-brand-forest/60 px-4 py-8 sm:items-center">
-          <section
-            className="my-auto w-full max-w-2xl rounded-3xl bg-brand-white p-6 shadow-2xl sm:p-8"
-            role="dialog"
-            aria-modal="true"
+          <dialog
+            ref={productDialog}
+            className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-3xl bg-brand-white p-6 text-brand-ink shadow-2xl backdrop:bg-brand-forest/60 sm:p-8"
             aria-labelledby="product-form-title"
+            onCancel={(event) => {
+              event.preventDefault();
+              if (!savingProduct) closeProductForm();
+            }}
           >
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
@@ -1098,8 +1129,9 @@ const AdminDashboardScreen = () => {
                 <input
                   className="peer sr-only"
                   id="product-photo"
+                  ref={productPhoto}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   aria-describedby="product-photo-help"
                   disabled={savingProduct}
                   onChange={handlePhotoChange}
@@ -1117,14 +1149,17 @@ const AdminDashboardScreen = () => {
                   <div className="mt-4 flex items-center gap-4">
                     <img
                       className="h-24 w-24 rounded-xl bg-brand-cream object-cover"
-                      src={productForm.image}
+                      src={resolveProductImage(productForm.image)}
                       alt={`Pratinjau foto ${productForm.name || "madu"}`}
                     />
                     <button
                       className="text-sm font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4"
                       type="button"
                       disabled={savingProduct}
-                      onClick={() => setProductForm({ ...productForm, image: null })}
+                      onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        setConfirmPhotoDelete(true);
+                      }}
                     >
                       Hapus foto
                     </button>
@@ -1158,45 +1193,29 @@ const AdminDashboardScreen = () => {
                 </button>
               </div>
             </form>
-          </section>
-        </div>
+          </dialog>
       )}
 
       {deleteCandidate && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-brand-forest/60 px-4 py-8">
-          <section
-            className="w-full max-w-md rounded-3xl bg-brand-white p-6 shadow-2xl sm:p-8"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-confirm-title"
-          >
-            <h2 id="delete-confirm-title" className="m-0 font-display text-2xl font-bold">
-              Hapus produk ini?
-            </h2>
-            <p className="mb-0 mt-3 leading-7 text-brand-muted">
-              Produk “{deleteCandidate.name}” akan dihapus dari daftar toko.
-            </p>
-            {deleteMessage && <p className="mb-0 mt-3 text-sm text-red-800" role="alert">{deleteMessage}</p>}
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                className="rounded-full border border-brand-border px-5 py-3 font-semibold text-brand-ink hover:bg-brand-cream"
-                type="button"
-                disabled={deletingProduct}
-                onClick={() => setDeleteCandidate(null)}
-              >
-                Batal
-              </button>
-              <button
-                className="rounded-full bg-red-700 px-5 py-3 font-bold text-white hover:bg-red-800 disabled:opacity-60"
-                type="button"
-                disabled={deletingProduct}
-                onClick={handleProductDelete}
-              >
-                {deletingProduct ? "Sedang menghapus…" : "Ya, Hapus"}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmationDialog
+          title="Hapus Produk?"
+          description={`Apakah Anda yakin ingin menghapus produk “${deleteCandidate.name}”? Tindakan ini tidak dapat dibatalkan.`}
+          actionLabel="Hapus Produk"
+          onCancel={() => setDeleteCandidate(null)}
+          onConfirm={handleProductDelete}
+          pending={deletingProduct}
+          error={deleteMessage}
+        />
+      )}
+
+      {confirmPhotoDelete && (
+        <ConfirmationDialog
+          title="Hapus Foto?"
+          description="Apakah Anda yakin ingin menghapus foto ini? Perubahan berlaku setelah Anda menyimpan produk."
+          actionLabel="Hapus Foto"
+          onCancel={() => setConfirmPhotoDelete(false)}
+          onConfirm={handlePhotoDelete}
+        />
       )}
     </div>
   );

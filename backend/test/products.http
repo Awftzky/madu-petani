@@ -1,16 +1,6 @@
 @baseUrl = http://localhost:3001
 
-# On a fresh database, create the initial admin account once.
-# @no-cookie-jar
-POST {{baseUrl}}/auth/register HTTP/1.1
-Content-Type: application/json
-
-{
-  "username": "admin",
-  "password": "change-this-password"
-}
-
-###
+# On a fresh database, provision the owner privately with npm run admin:create.
 # Sign in to receive the access token used by private product mutations.
 # @name adminLogin
 POST {{baseUrl}}/auth/login HTTP/1.1

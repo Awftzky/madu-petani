@@ -8,9 +8,19 @@ export interface ProductDraft {
   priceRupiah: number | null;
 }
 
-type ConfirmedProduct = ProductDraft & { name: string };
+interface ProductSave {
+  name: string;
+  category: ProductDraft["category"];
+  sizeMl: number | null;
+  priceRupiah: number | null;
+  nectarType: string | null;
+  origin: string | null;
+  description: string | null;
+  imagePath: string | null;
+  imageAlt: string;
+}
 
-async function request(path: string, options: RequestInit, fallback: string) {
+export async function adminRequest(path: string, options: RequestInit, fallback: string) {
   const token = getAdminToken();
   if (!token) throw new Error("Sesi Anda telah berakhir. Silakan masuk kembali.");
 
@@ -20,7 +30,7 @@ async function request(path: string, options: RequestInit, fallback: string) {
       ...options,
       headers: {
         Authorization: `Bearer ${token}`,
-        ...(options.body && { "Content-Type": "application/json" }),
+        ...(typeof options.body === "string" && { "Content-Type": "application/json" }),
       },
     });
   } catch {
@@ -35,7 +45,7 @@ async function request(path: string, options: RequestInit, fallback: string) {
 
 export async function suggestProductDraft(notes: string, signal: AbortSignal): Promise<ProductDraft> {
   const unavailable = "Bantuan AI belum tersedia. Anda tetap bisa mengisi formulir secara manual.";
-  const response = await request("/ai/product-draft", {
+  const response = await adminRequest("/ai/product-draft", {
     method: "POST",
     body: JSON.stringify({ notes }),
     signal,
@@ -50,9 +60,9 @@ export async function suggestProductDraft(notes: string, signal: AbortSignal): P
   return draft;
 }
 
-export async function saveConfirmedProduct(product: ConfirmedProduct, backendId: number | null): Promise<number> {
+export async function saveConfirmedProduct(product: ProductSave, backendId: number | null): Promise<number> {
   const fallback = "Produk belum dapat disimpan ke server. Coba lagi.";
-  const response = await request(backendId === null ? "/products" : `/products/${backendId}`, {
+  const response = await adminRequest(backendId === null ? "/products" : `/products/${backendId}`, {
     method: backendId === null ? "POST" : "PATCH",
     body: JSON.stringify(product),
   }, fallback);
@@ -70,6 +80,16 @@ export async function saveConfirmedProduct(product: ConfirmedProduct, backendId:
 
 export async function deleteConfirmedProduct(backendId: number): Promise<void> {
   const fallback = "Produk belum dapat dihapus dari server. Coba lagi.";
-  const response = await request(`/products/${backendId}`, { method: "DELETE" }, fallback);
+  const response = await adminRequest(`/products/${backendId}`, { method: "DELETE" }, fallback);
   if (!response.ok && response.status !== 404) throw new Error(fallback);
+}
+
+export async function uploadPhoto(image: string | File): Promise<string> {
+  const form = new FormData();
+  form.append("file", typeof image === "string" ? await fetch(image).then((response) => response.blob()) : image);
+  const message = "Foto belum dapat diunggah. Gunakan JPG, PNG, atau WebP dengan ukuran paling besar 1 MB.";
+  const response = await adminRequest("/media", { method: "POST", body: form }, message);
+  if (!response.ok) throw new Error(message);
+  const result = (await response.json()) as { path: string };
+  return result.path;
 }

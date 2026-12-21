@@ -1,0 +1,11 @@
+{$STOREFRONT_DOMAIN} {
+	handle_path /api/* {
+		reverse_proxy {$API_UPSTREAM:127.0.0.1:3001}
+	}
+
+	handle {
+		root * {$STOREFRONT_DIST}
+		try_files {path} /index.html
+		file_server
+	}
+}

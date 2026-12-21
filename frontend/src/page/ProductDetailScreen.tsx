@@ -1,36 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { displayText } from "../data/displayText";
 import { formatPrice } from "../data/products";
 import { useProducts } from "../providers/ProductsProvider";
-import { getCompanyProfile } from "../services/companyApi";
-import type { CompanyProfile } from "../types";
+import { useCompany } from "../providers/CompanyProvider";
 
 const ProductDetailScreen = () => {
   const { id } = useParams();
   const { products } = useProducts();
-  const product = products.find((item) => item.id === id);
-  const [company, setCompany] = useState<CompanyProfile>(() => getCompanyProfile());
+  const product = products.find((item) => item.id === id || String(item.backendId) === id);
+  const { company } = useCompany();
 
   useEffect(() => {
     document.title = product ? `${product.name} | MADU PETANI` : "Produk | MADU PETANI";
   }, [product]);
 
-  useEffect(() => {
-    const refreshCompany = () => setCompany(getCompanyProfile());
-    const refreshFromStorage = (event: StorageEvent) => {
-      if (event.key === "madu-petani-company-profile" || event.key === null) {
-        refreshCompany();
-      }
-    };
 
-    window.addEventListener("company-profile-updated", refreshCompany);
-    window.addEventListener("storage", refreshFromStorage);
-    return () => {
-      window.removeEventListener("company-profile-updated", refreshCompany);
-      window.removeEventListener("storage", refreshFromStorage);
-    };
-  }, []);
+  if (!company) return null;
 
   if (!product) {
     return (

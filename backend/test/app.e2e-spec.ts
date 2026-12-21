@@ -25,7 +25,29 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
+  it('does not expose owner registration over HTTP', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ username: 'test-owner', password: 'test-password-123' })
+      .expect(404);
+
+    await request(app.getHttpServer())
+      .get('/auth/registration-status')
+      .expect(404);
+  });
+
   afterEach(async () => {
     if (app) await app.close();
+  });
+
+  it('limits repeated login attempts without blocking public reads', async () => {
+    const api = request(app.getHttpServer());
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await api.post('/auth/login').send({ username: 'missing-owner', password: 'test-password' }).expect(401);
+    }
+    await api.post('/auth/login').send({ username: 'missing-owner', password: 'test-password' })
+      .expect(429)
+      .expect('Retry-After', /^\d+$/);
+    await api.get('/').expect(200);
   });
 });

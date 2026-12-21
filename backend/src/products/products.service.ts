@@ -3,8 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client.js';
-import type { Product } from '../generated/prisma/client.js';
+import type { Prisma, Product } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
@@ -13,19 +12,13 @@ import { UpdateProductDto } from './dto/update-product.dto.js';
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createProductDto: CreateProductDto): Promise<Product> {
+  async create(createProductDto: CreateProductDto, db: Prisma.TransactionClient = this.prisma): Promise<Product> {
     const name = createProductDto.name.trim();
-    await this.ensureNameIsAvailable(name);
+    await this.ensureNameIsAvailable(db, name);
 
     try {
-      return await this.prisma.product.create({
-        data: {
-          name,
-          category: createProductDto.category?.trim() || null,
-          sizeMl: createProductDto.sizeMl ?? null,
-          priceRupiah: createProductDto.priceRupiah ?? null,
-          imagePath: createProductDto.imagePath?.trim() || null,
-        },
+      return await db.product.create({
+        data: this.productData(createProductDto, name),
       });
     } catch (error: unknown) {
       if (this.hasPrismaErrorCode(error, 'P2002')) {
@@ -46,28 +39,19 @@ export class ProductsService {
   async update(
     id: number,
     updateProductDto: UpdateProductDto,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<Product> {
-    const product = await this.getProduct(id);
+    const product = await this.getProduct(id, db);
     const nextName = updateProductDto.name?.trim() ?? product.name;
-    await this.ensureNameIsAvailable(nextName, id);
+    await this.ensureNameIsAvailable(db, nextName, id);
 
-    const data: Prisma.ProductUpdateInput = {};
-    if (updateProductDto.name !== undefined) data.name = nextName;
-    if (updateProductDto.category !== undefined) {
-      data.category = updateProductDto.category?.trim() || null;
-    }
-    if (updateProductDto.sizeMl !== undefined) {
-      data.sizeMl = updateProductDto.sizeMl;
-    }
-    if (updateProductDto.priceRupiah !== undefined) {
-      data.priceRupiah = updateProductDto.priceRupiah;
-    }
-    if (updateProductDto.imagePath !== undefined) {
-      data.imagePath = updateProductDto.imagePath?.trim() || null;
-    }
+    const data = {
+      ...this.productData(updateProductDto, nextName),
+      name: updateProductDto.name === undefined ? undefined : nextName,
+    };
 
     try {
-      return await this.prisma.product.update({ where: { id }, data });
+      return await db.product.update({ where: { id }, data });
     } catch (error: unknown) {
       if (this.hasPrismaErrorCode(error, 'P2002')) {
         throw new ConflictException(
@@ -92,8 +76,37 @@ export class ProductsService {
     }
   }
 
-  private async getProduct(id: number): Promise<Product> {
-    const product = await this.prisma.product.findUnique({ where: { id } });
+  private productData(
+    input: CreateProductDto | UpdateProductDto,
+    name: string,
+  ) {
+    return {
+      name,
+      category:
+        input.category === undefined
+          ? undefined
+          : input.category?.trim() || null,
+      sizeMl: input.sizeMl,
+      priceRupiah: input.priceRupiah,
+      imagePath:
+        input.imagePath === undefined
+          ? undefined
+          : input.imagePath?.trim() || null,
+      slug: input.slug,
+      nectarType: input.nectarType,
+      origin: input.origin,
+      description: input.description,
+      imageAlt: input.imageAlt,
+      isFeatured: input.isFeatured ?? undefined,
+      flavorProfile: input.flavorProfile,
+      benefitsAndUsage: input.benefitsAndUsage,
+      harvestStory: input.harvestStory,
+      storageInstructions: input.storageInstructions,
+    };
+  }
+
+  private async getProduct(id: number, db: Prisma.TransactionClient = this.prisma): Promise<Product> {
+    const product = await db.product.findUnique({ where: { id } });
     if (!product) {
       throw new NotFoundException(`Product with id ${id} was not found`);
     }
@@ -101,10 +114,11 @@ export class ProductsService {
   }
 
   private async ensureNameIsAvailable(
+    db: Prisma.TransactionClient,
     name: string,
     excludedId?: number,
   ): Promise<void> {
-    const duplicate = await this.prisma.product.findFirst({
+    const duplicate = await db.product.findFirst({
       where: {
         name: { equals: name.trim(), mode: 'insensitive' },
         ...(excludedId === undefined ? {} : { id: { not: excludedId } }),

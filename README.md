@@ -76,7 +76,9 @@ npm run start:dev
 
 Before the first migration, set `DATABASE_URL` in `backend/.env` to the PostgreSQL database for this project and set `JWT_SECRET` to a random value with at least 32 characters. Keep `.env` local and do not commit its connection string or signing secret. The seed command inserts the five confirmed catalog records and skips names already present.
 
-The first visit to `/admin/login` offers a one-time admin account setup. After that account is created, use the same page to sign in. Admin login returns a JWT, and product create, update, and delete API requests require it in `Authorization: Bearer <token>`; public product reads remain available without a token.
+On a fresh database, provision the owner once from a private terminal or release job after applying migrations. From `backend/`, use the project's build dependencies and generated Prisma client. Provide `DATABASE_URL`, `OWNER_USERNAME` and `OWNER_PASSWORD` to the one-off process through the deployment secret manager, then run `npm run admin:create`. For local setup, you can put the owner values temporarily in the ignored `backend/.env`. Remove the owner password from that environment after the command finishes. Use a unique, randomly generated password and keep it out of commands, logs, and Git.
+
+Sign in at `/admin/login` with the provisioned account or an existing owner account. Admin login returns a JWT, and product create, update, and delete API requests require it in `Authorization: Bearer <token>`. Public product reads remain available without a token.
 
 For the optional **Isi Draf dengan AI** button in the admin's new product form, set `GROQ_API_TOKEN` in `backend/.env` and restart the backend. The owner-only `POST /ai/product-draft` extracts category, size, and price from product notes. Review or edit the suggestions, then select **Simpan Produk** to save them. The manual form still works with the AI feature disabled. See [the assignment design](docs/tugas-13-rancangan.md).
 
@@ -88,4 +90,11 @@ npm run dev
 # Storefront & Admin CMS available at http://localhost:5173
 ```
 
-The frontend uses `http://localhost:3001` for API requests by default. Set `VITE_API_URL` in the frontend environment if the backend runs at another address.
+During development the frontend uses `http://localhost:3001`. To use a different frontend origin for local development, set `FRONTEND_ORIGIN` on the API and include the exact scheme, host, and port.
+
+### Production release
+
+1. Include `backend/prisma/schema.prisma` and the full `backend/prisma/migrations/` directory in the reviewed release revision. Wait for **Release checks** to pass. Build both apps from that revision using Node.js `22.22.3` or a compatible newer runtime. Run `npm ci` in each app, then `npm run build`. On staging first, back up PostgreSQL and uploaded photos. Confirm that `DATABASE_URL` points to staging, then run `npm run db:deploy` followed by `npm run db:verify` from `backend/` before starting the new API. Use the tested revision and the same migration steps for production after staging passes.
+2. Use HTTPS with [deploy/Caddyfile](deploy/Caddyfile) for a single server. Set `STOREFRONT_DOMAIN` and the absolute `STOREFRONT_DIST` path. The frontend build uses `/api` by default, and Caddy forwards it to `127.0.0.1:3001`. Caddy also serves `index.html` for direct page links. For separate hosts, set `VITE_API_URL` to the HTTPS API URL at frontend build time and set `FRONTEND_ORIGIN` to the exact HTTPS storefront origin on the API. Configure the equivalent SPA fallback on the static host.
+3. Start the API with `NODE_ENV=production` and `npm run start:prod`. Provide `DATABASE_URL`, `JWT_SECRET`, and an absolute `MEDIA_DIRECTORY` on a persistent, writable volume. Back up and restore the volume alongside PostgreSQL. When using the supplied local Caddy proxy, enable `TRUST_LOCAL_PROXY=true` and keep the API bound to loopback. Login allows ten attempts per IP every 15 minutes on one API instance. Use a shared limiter at the proxy if adding replicas.
+4. Create the first owner if required and save the store's official WhatsApp number in **Profil Perusahaan & Kontak**. If moving browser data, follow the [data migration runbook](docs/migrasi-data-production.md). For the supplied Caddy deployment, run `node scripts/check-release.mjs https://<storefront-domain>` from the repository root and resolve any failures before opening public traffic. Test the WhatsApp handoff and confirm an uploaded photo still loads after redeployment.

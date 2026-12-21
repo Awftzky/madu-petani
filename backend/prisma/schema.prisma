@@ -13,12 +13,22 @@ datasource db {
 }
 
 model Product {
-  id          Int     @id @default(autoincrement())
-  name        String  @unique
-  category    String?
-  sizeMl      Int?
-  priceRupiah Int?
-  imagePath   String?
+  id                  Int     @id @default(autoincrement())
+  name                String  @unique
+  category            String?
+  sizeMl              Int?
+  priceRupiah         Int?
+  imagePath           String?
+  slug                String? @unique
+  nectarType          String?
+  origin              String?
+  description         String?
+  imageAlt            String?
+  isFeatured          Boolean @default(false)
+  flavorProfile       String?
+  benefitsAndUsage    String?
+  harvestStory        String?
+  storageInstructions String?
 }
 
 model User {
@@ -27,4 +37,9 @@ model User {
   passwordHash String
   role         String   @default("OWNER")
   createdAt    DateTime @default(now())
+}
+
+model CompanyProfile {
+  id   Int  @id
+  data Json
 }

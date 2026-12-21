@@ -3,54 +3,69 @@ import {
   Outlet,
   type RouteObject,
 } from "react-router";
-import AnnouncementBar from "../components/layout/AnnouncementBar";
+// import AnnouncementBar from "../components/layout/AnnouncementBar";
 import Navbar from "../components/layout/Navbar";
 import SiteFooter from "../components/layout/SiteFooter";
 import { ProductsProvider, useProducts } from "../providers/ProductsProvider";
+import { CompanyProvider, useCompany } from "../providers/CompanyProvider";
 import HomeScreen from "../page/HomeScreen";
 import { isAdminAuthenticated } from "../services/authApi";
 import RouteMotion from "./RouteMotion";
 
 function PublicLayout() {
-  const { products, requestStatus, loadProducts } = useProducts();
-
+  const { products } = useProducts();
   return (
     <div className="min-h-screen bg-brand-cream text-brand-ink">
-      <AnnouncementBar />
+      {/* <AnnouncementBar /> */}
       <Navbar products={products} />
-      {requestStatus === "loading" ? (
+      <Outlet />
+      <SiteFooter />
+    </div>
+  );
+}
+
+function StoreData({ catalog = false, profile = false }: { catalog?: boolean; profile?: boolean }) {
+  const { requestStatus, loadProducts } = useProducts();
+
+  const { companyStatus, loadCompany } = useCompany();
+  const loading = (catalog && requestStatus === "loading") || (profile && companyStatus === "loading");
+  const catalogFailed = catalog && requestStatus === "error";
+  const profileFailed = profile && companyStatus === "error";
+  if (!loading && !catalogFailed && !profileFailed) return <Outlet />;
+
+  return (
+    loading ? (
         <main
           className="mx-auto flex min-h-[70vh] max-w-6xl items-center px-5 py-10 sm:px-8 sm:py-14"
           role="status"
           aria-live="polite"
         >
           <p className="m-0 text-lg font-semibold text-brand-forest">
-            Memuat daftar produk...
+            Memuat informasi toko...
           </p>
         </main>
-      ) : requestStatus === "error" ? (
+      ) : (
         <main className="mx-auto flex min-h-[70vh] max-w-6xl items-center px-5 py-10 sm:px-8 sm:py-14">
           <section className="rounded-2xl border border-brand-border bg-brand-white p-6 shadow-sm sm:p-8">
             <h1 className="m-0 font-display text-2xl font-bold text-brand-ink">
-              Daftar produk belum dapat dimuat
+              Informasi toko belum dapat dimuat
             </h1>
             <p className="mb-5 mt-3 leading-7 text-brand-muted" role="alert">
-              Terjadi kendala saat mengambil data produk. Silakan coba lagi.
+              Terjadi kendala saat mengambil data toko. Silakan coba lagi.
             </p>
             <button
               className="inline-flex rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
               type="button"
-              onClick={() => void loadProducts()}
+              onClick={() => {
+                if (catalogFailed) void loadProducts();
+                if (profileFailed) void loadCompany();
+              }}
             >
               Coba Lagi
             </button>
           </section>
         </main>
-      ) : (
-        <Outlet />
-      )}
-      <SiteFooter />
-    </div>
+      )
   );
 }
 
@@ -77,29 +92,44 @@ const routes: RouteObject[] = [
     ),
     element: (
       <ProductsProvider>
-        <RouteMotion />
+        <CompanyProvider>
+          <RouteMotion />
+        </CompanyProvider>
       </ProductsProvider>
     ),
     children: [
       {
         element: <PublicLayout />,
         children: [
-          { path: "/", element: <HomeScreen /> },
           {
-            path: "/products",
-            lazy: { Component: async () => (await import("../page/ProductScreen")).default },
+            element: <StoreData catalog />,
+            children: [{
+              path: "/products",
+              lazy: { Component: async () => (await import("../page/ProductScreen")).default },
+            }],
           },
           {
-            path: "/products/:id",
-            lazy: { Component: async () => (await import("../page/ProductDetailScreen")).default },
+            element: <StoreData profile />,
+            children: [
+              { path: "/", element: <HomeScreen /> },
+              {
+                path: "/about",
+                lazy: { Component: async () => (await import("../page/AboutScreen")).default },
+              },
+            ],
           },
           {
-            path: "/about",
-            lazy: { Component: async () => (await import("../page/AboutScreen")).default },
-          },
-          {
-            path: "/order",
-            lazy: { Component: async () => (await import("../page/OrderScreen")).default },
+            element: <StoreData catalog profile />,
+            children: [
+              {
+                path: "/products/:id",
+                lazy: { Component: async () => (await import("../page/ProductDetailScreen")).default },
+              },
+              {
+                path: "/order",
+                lazy: { Component: async () => (await import("../page/OrderScreen")).default },
+              },
+            ],
           },
         ],
       },

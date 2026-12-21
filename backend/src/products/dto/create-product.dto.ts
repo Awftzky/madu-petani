@@ -1,25 +1,10 @@
-import { IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ProductFieldsDto } from './product-fields.dto.js';
 
-export class CreateProductDto {
+export class CreateProductDto extends ProductFieldsDto {
   @IsString()
   @MinLength(3)
+  @MaxLength(200)
+  @Matches(/\S[\s\S]+\S/)
   name!: string;
-
-  @IsOptional()
-  @IsString()
-  category?: string | null;
-
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  sizeMl?: number | null;
-
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  priceRupiah?: number | null;
-
-  @IsOptional()
-  @IsString()
-  imagePath?: string | null;
 }

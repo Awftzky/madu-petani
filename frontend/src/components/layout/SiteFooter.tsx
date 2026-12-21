@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import halalLogo from "../../assets/images/halal.webp";
 import logo from "../../assets/images/profile/logo.webp";
 import supplierLogo from "../../assets/images/profile/madu_sulawesi.jpg";
 import { displayText } from "../../data/displayText";
-import { getCompanyProfile } from "../../services/companyApi";
-import type { CompanyProfile } from "../../types";
+import { useCompany } from "../../providers/CompanyProvider";
 
 const highlights = [
   "DISTRIBUTOR MADU",
@@ -90,25 +88,9 @@ const TrustStrip = () => (
 );
 
 const SiteFooter = () => {
-  const [company, setCompany] = useState<CompanyProfile>(() =>
-    getCompanyProfile(),
-  );
+  const { company } = useCompany();
 
-  useEffect(() => {
-    const refreshCompany = () => setCompany(getCompanyProfile());
-    const refreshFromStorage = (event: StorageEvent) => {
-      if (event.key === "madu-petani-company-profile" || event.key === null) {
-        refreshCompany();
-      }
-    };
-
-    window.addEventListener("company-profile-updated", refreshCompany);
-    window.addEventListener("storage", refreshFromStorage);
-    return () => {
-      window.removeEventListener("company-profile-updated", refreshCompany);
-      window.removeEventListener("storage", refreshFromStorage);
-    };
-  }, []);
+  if (!company) return null;
 
   const whatsappNumber = String(company.whatsappNumber || "").replace(
     /\D/g,

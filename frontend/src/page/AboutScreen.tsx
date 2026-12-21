@@ -1,29 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { displayText } from "../data/displayText";
-import { getCompanyProfile } from "../services/companyApi";
-import type { CompanyProfile } from "../types";
+import { useCompany } from "../providers/CompanyProvider";
 
 const AboutScreen = () => {
-  const [company, setCompany] = useState<CompanyProfile>(() => getCompanyProfile());
+  const { company } = useCompany();
 
   useEffect(() => {
     document.title = "Tentang Kami | MADU PETANI";
-
-    const refreshCompany = () => setCompany(getCompanyProfile());
-    const refreshFromStorage = (event: StorageEvent) => {
-      if (event.key === "madu-petani-company-profile" || event.key === null) {
-        refreshCompany();
-      }
-    };
-
-    window.addEventListener("company-profile-updated", refreshCompany);
-    window.addEventListener("storage", refreshFromStorage);
-    return () => {
-      window.removeEventListener("company-profile-updated", refreshCompany);
-      window.removeEventListener("storage", refreshFromStorage);
-    };
   }, []);
+
+  if (!company) return null;
 
   const pillars = Array.isArray(company.trustPillars) ? company.trustPillars : [];
   const brandName = company.brandName || "MADU PETANI";

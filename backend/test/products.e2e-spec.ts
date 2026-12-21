@@ -134,4 +134,20 @@ describe('ProductsController (e2e)', () => {
   it('returns not found for an unknown product id', async () => {
     await request(app.getHttpServer()).get('/products/999999').expect(404);
   });
+
+  it('validates and rolls back catalog previews and failed imports', async () => {
+    const api = request(app.getHttpServer());
+    const auth = `Bearer ${accessToken}`;
+    const before = await api.get('/products').expect(200);
+    const product = { name: 'Produk pratinjau impor', slug: 'produk-pratinjau-impor' };
+
+    await api.post('/products/import').send({ products: [] }).expect(401);
+    await api.post('/products/import').set('Authorization', auth)
+      .send({ products: [{ product: { ...product, priceRupiah: -1 } }] }).expect(400);
+    await api.post('/products/import').set('Authorization', auth)
+      .send({ products: [{ product }] }).expect(201).expect({ applied: false });
+    await api.post('/products/import?apply=true').set('Authorization', auth)
+      .send({ products: [{ product }, { product: { ...product } }] }).expect(409);
+    await api.get('/products').expect(200).expect(before.body);
+  });
 });

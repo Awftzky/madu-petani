@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { addProductImages } from "../data/products";
 import { getProducts } from "../services/productsApi";
 import type { Product } from "../types";
@@ -17,43 +17,26 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [requestStatus, setRequestStatus] = useState<ProductRequestStatus>("loading");
 
+  const activeRequest = useRef<AbortController | null>(null);
   const loadProducts = useCallback(async () => {
+    activeRequest.current?.abort();
+    const request = new AbortController();
+    activeRequest.current = request;
     setRequestStatus("loading");
-
     try {
-      const productData = await getProducts();
-      setProducts(addProductImages(productData));
+      const data = await getProducts(request.signal);
+      if (request.signal.aborted) return;
+      setProducts(addProductImages(data));
       setRequestStatus("success");
     } catch {
-      setRequestStatus("error");
-    }
-  }, []);
-
-  const refreshProducts = useCallback(async () => {
-    try {
-      const productData = await getProducts();
-      setProducts(addProductImages(productData));
-      setRequestStatus("success");
-    } catch {
-      setRequestStatus("error");
+      if (!request.signal.aborted) setRequestStatus("error");
     }
   }, []);
 
   useEffect(() => {
     void loadProducts();
-    const refreshWhenStorageChanges = (event: StorageEvent) => {
-      if (event.key === "madu-petani-products" || event.key === null) {
-        void refreshProducts();
-      }
-    };
-
-    window.addEventListener("products-updated", refreshProducts);
-    window.addEventListener("storage", refreshWhenStorageChanges);
-    return () => {
-      window.removeEventListener("products-updated", refreshProducts);
-      window.removeEventListener("storage", refreshWhenStorageChanges);
-    };
-  }, [loadProducts, refreshProducts]);
+    return () => activeRequest.current?.abort();
+  }, [loadProducts]);
 
   return (
     <ProductsContext.Provider value={{ products, requestStatus, loadProducts }}>

@@ -4,8 +4,7 @@ import { Field, FieldGroup, FieldLabel, Input, NativeSelect, Textarea } from "..
 import { displayText } from "../data/displayText";
 import { formatPrice } from "../data/products";
 import { useProducts } from "../providers/ProductsProvider";
-import { getCompanyProfile } from "../services/companyApi";
-import type { CompanyProfile } from "../types";
+import { useCompany } from "../providers/CompanyProvider";
 
 interface OrderFormValues {
   fullName: string;
@@ -15,6 +14,15 @@ interface OrderFormValues {
   quantity: string;
   message: string;
 }
+
+const fieldMessages: Record<string, string> = {
+  "full-name": "Isi nama lengkap dengan paling banyak 100 karakter.",
+  phone: "Masukkan nomor telepon yang valid dengan 8–15 digit.",
+  email: "Masukkan alamat surel yang valid.",
+  product: "Pilih produk yang ingin dipesan.",
+  quantity: "Masukkan jumlah dalam angka bulat, minimal 1.",
+  message: "Tulis catatan dengan paling banyak 1.000 karakter.",
+};
 
 const OrderScreen = () => {
   const { products } = useProducts();
@@ -36,34 +44,19 @@ const OrderScreen = () => {
   });
   const [status, setStatus] = useState("");
   const [invalidField, setInvalidField] = useState("");
-  const [company, setCompany] = useState<CompanyProfile>(() => getCompanyProfile());
+  const { company } = useCompany();
 
   useEffect(() => {
     setFormValues((currentValues) => ({ ...currentValues, product: initialProduct }));
   }, [initialProduct]);
 
-  const whatsappNumber = String(company.whatsappNumber || "").replace(/\D/g, "");
-  const hasWhatsAppNumber = /^628\d+$/.test(whatsappNumber);
-  const businessAddress = displayText(company.addressText?.trim());
-  const operatingHours = displayText(company.operatingHours?.trim());
+  const whatsappNumber = String(company?.whatsappNumber || "").replace(/\D/g, "");
+  const hasWhatsAppNumber = /^628\d{7,12}$/.test(whatsappNumber);
+  const businessAddress = displayText(company?.addressText?.trim());
+  const operatingHours = displayText(company?.operatingHours?.trim());
   const instagramUrl =
-    company.instagramUrl || "https://www.instagram.com/madupetani_";
+    company?.instagramUrl || "https://www.instagram.com/madupetani_";
 
-  useEffect(() => {
-    const refreshCompany = () => setCompany(getCompanyProfile());
-    const refreshFromStorage = (event: StorageEvent) => {
-      if (event.key === "madu-petani-company-profile" || event.key === null) {
-        refreshCompany();
-      }
-    };
-
-    window.addEventListener("company-profile-updated", refreshCompany);
-    window.addEventListener("storage", refreshFromStorage);
-    return () => {
-      window.removeEventListener("company-profile-updated", refreshCompany);
-      window.removeEventListener("storage", refreshFromStorage);
-    };
-  }, []);
 
   useEffect(() => {
     document.title = "Pesan / Kontak | MADU PETANI";
@@ -80,25 +73,42 @@ const OrderScreen = () => {
     event.preventDefault();
     const form = event.currentTarget;
 
-    if (!form.checkValidity()) {
-      const field = form.querySelector<HTMLElement>(":invalid");
-      setStatus("Mohon lengkapi data wajib dan periksa kembali alamat surel.");
-      setInvalidField(field?.id ?? "");
-      field?.focus();
+    const fullName = formValues.fullName.trim();
+    const phone = formValues.phone.trim();
+    const email = formValues.email.trim();
+    const quantity = Number(formValues.quantity);
+    const selectedProduct = products.find(
+      (product) => product.id === formValues.product,
+    );
+    const invalid = form.querySelector<HTMLElement>(":invalid")?.id
+      || (!fullName ? "full-name" : "")
+      || (!/^\+?[0-9(][0-9() .-]*$/.test(phone) || !/^\d{8,15}$/.test(phone.replace(/\D/g, "")) ? "phone" : "")
+      || (!selectedProduct ? "product" : "")
+      || (!Number.isSafeInteger(quantity) || quantity < 1 ? "quantity" : "");
+    if (invalid) {
+      setInvalidField(invalid);
+      setStatus(fieldMessages[invalid]);
+      form.querySelector<HTMLElement>(`#${invalid}`)?.focus();
       return;
     }
 
     setInvalidField("");
-    const selectedProduct = products.find(
-      (product) => product.id === formValues.product,
-    );
-    if (!selectedProduct) {
-      setStatus("Pilih produk yang ingin dipesan.");
+    if (!hasWhatsAppNumber || !selectedProduct) {
+      setStatus("Nomor WhatsApp toko belum tersedia. Silakan hubungi kami melalui kanal resmi lainnya.");
       return;
     }
-    setStatus(
-      `Data pesanan ${selectedProduct.name} sebanyak ${formValues.quantity} produk sudah disiapkan. Pengiriman formulir belum aktif.`,
-    );
+    const message = [
+      `Halo ${company?.brandName || "MADU PETANI"}, saya ingin memesan madu.`,
+      "",
+      `Nama: ${fullName}`,
+      `Nomor WhatsApp / telepon: ${phone}`,
+      `Surel: ${email}`,
+      "",
+      `Produk: ${selectedProduct.name}`,
+      `Jumlah: ${quantity}`,
+      `Catatan: ${formValues.message.trim() || "—"}`,
+    ].join("\n");
+    window.location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`);
   };
 
   const validationProps = (id: string) => ({
@@ -110,7 +120,7 @@ const OrderScreen = () => {
     <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
       <section className="mb-9 rounded-[2rem] bg-brand-forest px-6 py-9 text-brand-white sm:px-10 sm:py-12">
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand-gold">
-          {company.brandName || "MADU PETANI"}
+          {company?.brandName || "MADU PETANI"}
         </p>
         <h1 className="m-0 font-display text-4xl font-bold text-brand-white sm:text-5xl">
           Pesan / Kontak
@@ -125,7 +135,9 @@ const OrderScreen = () => {
           role="status"
           className="mb-0 mt-3 text-sm text-brand-white/75"
         >
-          {status || "Pengiriman formulir belum aktif."}
+          {status || (hasWhatsAppNumber
+            ? "Anda dapat meninjau pesan di WhatsApp sebelum mengirimnya."
+            : "Nomor WhatsApp toko belum tersedia.")}
         </p>
       </section>
 
@@ -142,6 +154,7 @@ const OrderScreen = () => {
                   id="full-name"
                   name="fullName"
                   autoComplete="name"
+                  maxLength={100}
                   value={formValues.fullName}
                   onChange={handleChange}
                   {...validationProps("full-name")}
@@ -156,6 +169,7 @@ const OrderScreen = () => {
                   id="phone"
                   name="phone"
                   autoComplete="tel"
+                  maxLength={30}
                   value={formValues.phone}
                   onChange={handleChange}
                   {...validationProps("phone")}
@@ -170,6 +184,7 @@ const OrderScreen = () => {
                   id="email"
                   name="email"
                   autoComplete="email"
+                  maxLength={254}
                   value={formValues.email}
                   onChange={handleChange}
                   {...validationProps("email")}
@@ -203,6 +218,7 @@ const OrderScreen = () => {
                   id="quantity"
                   name="quantity"
                   min="1"
+                  step="1"
                   value={formValues.quantity}
                   onChange={handleChange}
                   {...validationProps("quantity")}
@@ -216,17 +232,21 @@ const OrderScreen = () => {
                   id="message"
                   name="message"
                   rows={5}
+                  maxLength={1000}
                   value={formValues.message}
                   onChange={handleChange}
+                  {...validationProps("message")}
                 />
               </Field>
             </FieldGroup>
 
             <button
-              className="inline-flex rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+              className="inline-flex rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-ink transition hover:bg-brand-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold disabled:cursor-not-allowed disabled:opacity-60"
               type="submit"
+              disabled={!hasWhatsAppNumber}
+              aria-describedby="order-form-status"
             >
-              Kirim
+              Lanjut ke WhatsApp
             </button>
           </form>
         </section>
@@ -236,7 +256,7 @@ const OrderScreen = () => {
             Kontak MADU PETANI
           </h2>
           <p className="mb-5 leading-7 text-brand-muted">
-            Hubungi {company.brandName || "MADU PETANI"} melalui kanal resmi berikut.
+            Hubungi {company?.brandName || "MADU PETANI"} melalui kanal resmi berikut.
           </p>
           <a
             className="font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4 hover:text-brand-amber"

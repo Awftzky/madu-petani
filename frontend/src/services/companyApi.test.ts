@@ -1,74 +1,44 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getCompanyProfile, updateCompanyProfile } from "./companyApi";
 
-const storageKey = "madu-petani-company-profile";
-const storage = new Map<string, string>();
-const dispatchEvent = vi.fn();
-
-beforeEach(() => {
-  storage.clear();
-  dispatchEvent.mockClear();
-  vi.stubGlobal("window", {
-    localStorage: {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => storage.set(key, value),
-    },
-    dispatchEvent,
-  });
-});
+const profile = {
+  brandName: "MADU PETANI",
+  heroImageUrl: "/media/sample.jpg",
+  aboutImageUrl: "https://example.test/about.jpg",
+  trustSectionTitle: "Pilihan madu",
+  trustPillars: [{ title: "Sulawesi", description: "Keterangan dari pengelola" }],
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("company profile revisions", () => {
-  it("defaults to distributor copy and provides four editable cards", () => {
-    const profile = getCompanyProfile();
+describe("company profile REST client", () => {
+  it("reads the profile and resolves uploaded images against the API", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json(profile));
+    vi.stubGlobal("fetch", fetcher);
 
-    expect(profile.heroSubtitle).toContain("Distributor");
-    expect(profile.brandStory).toContain("jumlah kilogram");
-    expect(profile.trustSectionTitle).toBe("Kenapa Memilih Madu Petani?");
-    expect(profile.trustPillars).toHaveLength(4);
+    await expect(getCompanyProfile()).resolves.toMatchObject({
+      ...profile,
+      heroImageUrl: expect.stringMatching(/\/media\/sample\.jpg$/),
+    });
+    expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(/\/company-profile$/), expect.any(Object));
   });
 
-  it("refreshes old defaults and preserves custom text even in a partially edited card", () => {
-    storage.set(storageKey, JSON.stringify({
-      heroSubtitle: "Produk madu dari Sulawesi.",
-      brandOverview: "Ringkasan dari admin.",
-      brandStory: "TBD",
-      trustPillars: [
-        { title: "Langsung dari Petani Lokal", description: "Keterangan dari admin." },
-        { title: "Pilihan dari admin", description: "Keterangan kualitas mengikuti informasi tiap produk." },
-      ],
+  it("saves the profile using the owner session", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json(profile));
+    vi.stubGlobal("fetch", fetcher);
+    vi.stubGlobal("window", { sessionStorage: { getItem: () => "test-token" } });
+
+    const update = { trustSectionTitle: profile.trustSectionTitle, trustPillars: profile.trustPillars };
+    await expect(updateCompanyProfile(update)).resolves.toMatchObject(update);
+    expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(/\/company-profile$/), expect.objectContaining({
+      method: "PATCH",
+      body: JSON.stringify(update),
+      headers: expect.objectContaining({ Authorization: "Bearer test-token" }),
     }));
-
-    const profile = getCompanyProfile();
-
-    expect(profile.heroSubtitle).toContain("Distributor");
-    expect(profile.brandStory).toContain("jumlah kilogram");
-    expect(profile.brandOverview).toBe("Ringkasan dari admin.");
-    expect(profile.trustPillars).toEqual([
-      { title: "Madu Hutan dan Madu Ternak", description: "Keterangan dari admin." },
-      { title: "Pilihan dari admin", description: expect.stringContaining("nektar") },
-    ]);
   });
 
-  it("provides editable cards when an older profile has an empty list", () => {
-    storage.set(storageKey, JSON.stringify({ trustPillars: [] }));
-
-    expect(getCompanyProfile().trustPillars).toHaveLength(4);
-  });
-
-  it("persists the heading and cards, then notifies storefront listeners", () => {
-    const changes = {
-      trustSectionTitle: "Mengenal pilihan madu kami",
-      trustPillars: [{ title: "Madu dari Sulawesi", description: "Keterangan terbaru." }],
-      brandStory: "TBD",
-    };
-
-    updateCompanyProfile(changes);
-
-    expect(getCompanyProfile()).toMatchObject(changes);
-    expect(dispatchEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "company-profile-updated" }),
-    );
+  it("reports endpoint failures without returning a local profile", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
+    await expect(getCompanyProfile()).rejects.toThrow("Informasi toko belum dapat dimuat.");
   });
 });

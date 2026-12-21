@@ -1,20 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import {
-  getRegistrationStatus,
-  isAdminAuthenticated,
-  loginAdmin,
-  registerAdmin,
-} from "../services/authApi";
+import { isAdminAuthenticated, loginAdmin } from "../services/authApi";
 
 const AdminLoginScreen = () => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<"error" | "success">("error");
-  const [registrationOpen, setRegistrationOpen] = useState(false);
-  const [mode, setMode] = useState<"login" | "register">("login");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -22,26 +14,7 @@ const AdminLoginScreen = () => {
 
     if (isAdminAuthenticated()) {
       navigate("/admin", { replace: true });
-      return;
     }
-
-    let active = true;
-    void getRegistrationStatus()
-      .then(({ registrationOpen: canRegister }) => {
-        if (!active) return;
-        setRegistrationOpen(canRegister);
-        setMode(canRegister ? "register" : "login");
-      })
-      .catch(() => {
-        if (active) {
-          setMessage("Layanan masuk belum dapat dihubungi. Silakan coba lagi nanti.");
-          setMessageType("error");
-        }
-      });
-
-    return () => {
-      active = false;
-    };
   }, [navigate]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -49,28 +22,14 @@ const AdminLoginScreen = () => {
 
     if (!username.trim() || !password) {
       setMessage("Nama pengguna dan kata sandi perlu diisi.");
-      setMessageType("error");
       return;
     }
 
     setIsSubmitting(true);
     setMessage("");
     try {
-      if (mode === "register") {
-        if (!registrationOpen) {
-          setMode("login");
-          throw new Error("Akun pengelola sudah dibuat. Silakan masuk.");
-        }
-        await registerAdmin(username.trim(), password);
-        setRegistrationOpen(false);
-        setMode("login");
-        setPassword("");
-        setMessage("Akun pengelola berhasil dibuat. Silakan masuk.");
-        setMessageType("success");
-      } else {
-        await loginAdmin(username.trim(), password);
-        navigate("/admin", { replace: true });
-      }
+      await loginAdmin(username.trim(), password);
+      navigate("/admin", { replace: true });
     } catch (error: unknown) {
       setMessage(
         error instanceof TypeError
@@ -79,13 +38,10 @@ const AdminLoginScreen = () => {
             ? error.message
             : "Permintaan belum berhasil. Silakan coba lagi.",
       );
-      setMessageType("error");
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  const isRegistrationMode = mode === "register";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-brand-cream px-5 py-12">
@@ -100,15 +56,13 @@ const AdminLoginScreen = () => {
           MADU PETANI
         </p>
         <h1 className="m-0 font-display text-3xl font-bold text-brand-ink sm:text-4xl">
-          {isRegistrationMode ? "Buat Akun Pengelola" : "Masuk Pengelola"}
+          Masuk Pengelola
         </h1>
         <p className="mb-0 mt-3 leading-7 text-brand-muted">
-          {isRegistrationMode
-            ? "Buat akun awal untuk mengatur produk dan informasi toko."
-            : "Masuk untuk mengatur produk dan informasi toko."}
+          Masuk untuk mengatur produk dan informasi toko.
         </p>
 
-        <form className="mt-7 space-y-5" noValidate onSubmit={handleSubmit}>
+        <form className="mt-7 flex flex-col gap-5" noValidate onSubmit={handleSubmit}>
           <p className="m-0">
             <label className="block font-semibold text-brand-ink" htmlFor="admin-username">
               Nama Pengguna
@@ -138,7 +92,7 @@ const AdminLoginScreen = () => {
               id="admin-password"
               name="password"
               type="password"
-              autoComplete={isRegistrationMode ? "new-password" : "current-password"}
+              autoComplete="current-password"
               minLength={8}
               maxLength={72}
               required
@@ -151,10 +105,7 @@ const AdminLoginScreen = () => {
           </p>
 
           {message && (
-            <p
-              className={`m-0 rounded-xl p-3 text-sm ${messageType === "error" ? "bg-red-50 text-red-800" : "bg-green-50 text-green-900"}`}
-              role={messageType === "error" ? "alert" : "status"}
-            >
+            <p className="m-0 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
               {message}
             </p>
           )}
@@ -164,26 +115,9 @@ const AdminLoginScreen = () => {
             type="submit"
             disabled={isSubmitting}
           >
-            {isSubmitting
-              ? "Memproses..."
-              : isRegistrationMode
-                ? "Buat Akun"
-                : "Masuk"}
+            {isSubmitting ? "Memproses..." : "Masuk"}
           </button>
         </form>
-
-        {registrationOpen && (
-          <button
-            className="mt-5 w-full text-center text-sm font-semibold text-brand-forest underline decoration-brand-gold underline-offset-4"
-            type="button"
-            onClick={() => {
-              setMode(isRegistrationMode ? "login" : "register");
-              setMessage("");
-            }}
-          >
-            {isRegistrationMode ? "Sudah punya akun? Masuk" : "Buat akun awal pengelola"}
-          </button>
-        )}
       </section>
     </main>
   );
