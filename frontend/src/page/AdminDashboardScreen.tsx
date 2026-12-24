@@ -1,3 +1,4 @@
+import ProductImage from "../components/products/ProductImage";
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import ConfirmationDialog from "../components/ui/ConfirmationDialog";
@@ -618,8 +619,9 @@ const AdminDashboardScreen = () => {
                     {products.map((product) => (
                       <tr key={product.id}>
                         <td className="px-4 py-3">
-                          <img
+                          <ProductImage
                             className="h-14 w-14 rounded-lg bg-brand-cream object-cover"
+                            fallbackClassName="overflow-hidden !p-0 !text-[9px]"
                             src={product.image || product.imageUrl || product.imagePath || undefined}
                             alt={product.imageAlt || product.name}
                           />
@@ -1147,7 +1149,7 @@ const AdminDashboardScreen = () => {
                 </p>
                 {productForm.image ? (
                   <div className="mt-4 flex items-center gap-4">
-                    <img
+                    <ProductImage
                       className="h-24 w-24 rounded-xl bg-brand-cream object-cover"
                       src={resolveProductImage(productForm.image)}
                       alt={`Pratinjau foto ${productForm.name || "madu"}`}

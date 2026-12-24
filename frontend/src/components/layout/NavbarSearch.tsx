@@ -1,6 +1,6 @@
+import ProductImage from "../products/ProductImage";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import honeyProductsImage from "../../assets/images/products/madu.webp";
 import { displayText } from "../../data/displayText";
 import { formatPrice } from "../../data/products";
 import type { Product } from "../../types";
@@ -131,7 +131,7 @@ const NavbarSearch = ({ products, open, onClose }: NavbarSearchProps) => {
           {results.length > 0 ? (
             <ul className="m-0 list-none p-0">
               {results.map((product) => {
-                const image = product.image || product.imagePath || honeyProductsImage;
+                const image = product.image || product.imagePath;
                 const size =
                   typeof product.sizeMl === "number"
                     ? `${product.sizeMl} ml`
@@ -153,8 +153,9 @@ const NavbarSearch = ({ products, open, onClose }: NavbarSearchProps) => {
                         onClose();
                       }}
                     >
-                      <img
+                      <ProductImage
                         className="h-10 w-10 shrink-0 rounded-lg bg-brand-cream object-cover"
+                        fallbackClassName="overflow-hidden !p-0 !text-[8px]"
                         src={image}
                         alt={product.imageAlt || product.name}
                       />

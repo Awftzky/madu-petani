@@ -1,3 +1,4 @@
+import ProductImage from "./ProductImage";
 import { memo } from "react";
 import { Link } from "react-router";
 import { displayText } from "../../data/displayText";
@@ -30,7 +31,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         to={`/products/${encodeURIComponent(product.id)}`}
         aria-label={`Lihat detail ${product.name}`}
       >
-        <img
+        <ProductImage
           className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
           src={product.image || product.imageUrl || product.imagePath || undefined}
           alt={product.imageAlt || product.name}

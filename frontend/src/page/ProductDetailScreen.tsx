@@ -1,3 +1,4 @@
+import ProductImage from "../components/products/ProductImage";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { displayText } from "../data/displayText";
@@ -78,7 +79,7 @@ const ProductDetailScreen = () => {
 
       <article className="grid overflow-hidden rounded-[2rem] border border-brand-border bg-brand-white shadow-sm lg:grid-cols-[1.15fr_0.85fr]">
         <figure className="m-0 flex min-h-80 items-center bg-brand-cream p-5 sm:p-8 lg:p-10">
-          <img
+          <ProductImage
             className="aspect-[4/3] w-full rounded-2xl object-cover"
             src={product.image || product.imageUrl || product.imagePath || undefined}
             alt={product.imageAlt || product.name}

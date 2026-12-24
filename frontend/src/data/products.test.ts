@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import honeyProductsImage from "../assets/images/products/madu.webp";
 import dorsataKolakaImage from "../assets/images/products/dorsata-kolaka.webp";
-import { formatPrice, getProductsSortedByPrice, resolveProductImage } from "./products";
+import { addProductImages, formatPrice, getProductsSortedByPrice, resolveProductImage } from "./products";
 import type { Product } from "../types";
 
 describe("formatPrice", () => {
@@ -83,5 +83,19 @@ describe("resolveProductImage", () => {
     const result = [upload, external].map(resolveProductImage);
 
     expect(result).toEqual([upload, external]);
+  });
+});
+
+
+describe("addProductImages", () => {
+  it("keeps a missing CMS photo empty even for a previously seeded product", () => {
+    const products: Product[] = [
+      { id: "dorsata-kolaka", name: "Dorsata Kolaka", category: null, imagePath: null },
+    ];
+    expect(addProductImages(products)[0].image).toBeNull();
+  });
+
+  it("normalizes legacy relative upload paths to the API", () => {
+    expect(resolveProductImage("media/photo.jpg")).toBe(resolveProductImage("/media/photo.jpg"));
   });
 });

@@ -3,31 +3,8 @@ import type { Product } from "../types";
 import honeyProductsImage from "../assets/images/products/madu.webp";
 import dorsataKolakaImage from "../assets/images/products/dorsata-kolaka.webp";
 
-const productImages: Record<string, { image: string; imageAlt: string }> = {
-  "apis-dorsata-nektar-kelapa": {
-    image: honeyProductsImage,
-    imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
-  },
-  "apis-mellifera-nektar-kaliandra": {
-    image: honeyProductsImage,
-    imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
-  },
-  "apis-mellifera-nektar-karet": {
-    image: honeyProductsImage,
-    imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
-  },
-  "apis-mellifera-nektar-akasia": {
-    image: honeyProductsImage,
-    imageAlt: "Materi produk MADU PETANI yang menampilkan beberapa varian madu",
-  },
-  "dorsata-kolaka": {
-    image: dorsataKolakaImage,
-    imageAlt: "Materi produk madu Dorsata-Kolaka",
-  },
-};
-
 export function resolveProductImage(url: string): string {
-  if (url.startsWith("/media/")) return `${API_BASE_URL}${url}`;
+  if (/^\/?media\//.test(url)) return `${API_BASE_URL}/${url.replace(/^\//, "")}`;
   // Older catalog and company edits may contain a bundled URL from a previous build.
   const bundledImage = /^\/?(?:assets\/(madu|dorsata-kolaka)-[\w-]+|(?:src\/)?assets\/images\/products\/(madu|dorsata-kolaka))\.(?:jpg|webp)$/.exec(url);
   if (!bundledImage) return url;
@@ -37,20 +14,11 @@ export function resolveProductImage(url: string): string {
 }
 
 export function addProductImages(productList: Product[]): Product[] {
-  return productList.map((product) => ({
-    ...product,
-    image: resolveProductImage(
-      product.image ||
-      product.imageUrl ||
-      product.imagePath ||
-      productImages[product.id]?.image ||
-      honeyProductsImage,
-    ),
-    imageAlt:
-      product.imageAlt ||
-      productImages[product.id]?.imageAlt ||
-      `Produk madu ${product.name}`,
-  }));
+  return productList.map((product) => {
+    const source = [product.image, product.imageUrl, product.imagePath]
+      .find((value) => value?.trim())?.trim();
+    return { ...product, image: source ? resolveProductImage(source) : null };
+  });
 }
 
 export function formatPrice(price: number | null | undefined): string {
